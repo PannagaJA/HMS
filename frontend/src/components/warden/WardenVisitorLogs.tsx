@@ -170,28 +170,42 @@ export const WardenVisitorLogs: React.FC = () => {
 
   const debouncedSearch = useDebounce(search, 300);
 
-  const filteredLogs = logs.filter((log: any) => {
-    // 1. Filter by Hostel Block
-    let matchesHostel = true;
-    if (log.relation === 'Enquiry' || (log.student_name || '').includes('Enquiry')) {
-      matchesHostel = true;
-    } else if (selectedHostelId && selectedHostelId !== 'ALL') {
-      const selectedHostelObj = hostels.find((h) => String(h.id) === selectedHostelId);
-      const selectedName = selectedHostelObj?.name ? selectedHostelObj.name.toLowerCase().trim() : '';
-      const logHostelName = (log.hostel_name || (log.hostel && typeof log.hostel === 'object' ? log.hostel.name : '') || '').toLowerCase().trim();
-      const logHostelId = String(log.hostel_id || log.hostel || (log.hostel && typeof log.hostel === 'object' ? log.hostel.id : '') || '');
+  const isEnquiryLog = (log: any) => {
+    return (
+      log.relation === 'Enquiry' ||
+      (log.student_name || '').toLowerCase().includes('enquiry') ||
+      (log.purpose || '').toLowerCase().includes('enquiry') ||
+      (log.student_room || '').toLowerCase().includes('reception') ||
+      (log.student_room || '').toLowerCase().includes('office')
+    );
+  };
 
-      matchesHostel =
-        hostels.length <= 1 ||
-        logHostelId === selectedHostelId ||
-        String(log.hostel) === selectedHostelId ||
-        String(log.hostel_id) === selectedHostelId ||
-        (Boolean(selectedName) && Boolean(logHostelName) && (
-          logHostelName.includes(selectedName) || 
-          selectedName.includes(logHostelName) ||
-          (selectedName.includes('boys') && (logHostelName.includes('boys') || logHostelName.includes('aryabhata'))) ||
-          (selectedName.includes('girls') && logHostelName.includes('girls'))
-        ));
+  const filteredLogs = logs.filter((log: any) => {
+    // 1. Filter by Hostel Block / Enquiry
+    let matchesHostel = true;
+    if (selectedHostelId === 'ENQUIRY') {
+      matchesHostel = isEnquiryLog(log);
+    } else if (selectedHostelId && selectedHostelId !== 'ALL') {
+      if (isEnquiryLog(log)) {
+        matchesHostel = false;
+      } else {
+        const selectedHostelObj = hostels.find((h) => String(h.id) === selectedHostelId);
+        const selectedName = selectedHostelObj?.name ? selectedHostelObj.name.toLowerCase().trim() : '';
+        const logHostelName = (log.hostel_name || (log.hostel && typeof log.hostel === 'object' ? log.hostel.name : '') || '').toLowerCase().trim();
+        const logHostelId = String(log.hostel_id || log.hostel || (log.hostel && typeof log.hostel === 'object' ? log.hostel.id : '') || '');
+
+        matchesHostel =
+          hostels.length <= 1 ||
+          logHostelId === selectedHostelId ||
+          String(log.hostel) === selectedHostelId ||
+          String(log.hostel_id) === selectedHostelId ||
+          (Boolean(selectedName) && Boolean(logHostelName) && (
+            logHostelName.includes(selectedName) || 
+            selectedName.includes(logHostelName) ||
+            (selectedName.includes('boys') && (logHostelName.includes('boys') || logHostelName.includes('aryabhata'))) ||
+            (selectedName.includes('girls') && logHostelName.includes('girls'))
+          ));
+      }
     }
 
     // 2. Filter by Search term
@@ -219,7 +233,7 @@ export const WardenVisitorLogs: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Visitor Register & Logs</h1>
-          <p className="text-xs text-slate-500 mt-0.5">Track external guests visiting residents in assigned blocks</p>
+          <p className="text-xs text-slate-500 mt-0.5">Track external guests visiting residents and campus enquiries</p>
         </div>
         <button
           onClick={handleOpenAddModal}
@@ -234,9 +248,9 @@ export const WardenVisitorLogs: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 flex-1 max-w-md">
           <span className="text-xs font-semibold text-slate-500 whitespace-nowrap flex items-center gap-1.5">
             <Building2 className="w-3.5 h-3.5 text-slate-400" />
-            <span>Select Hostel:</span>
+            <span>Select Hostel / Scope:</span>
           </span>
-          <div className="flex-1 min-w-[200px]">
+          <div className="flex-1 min-w-[220px]">
             <Select
               value={selectedHostelId}
               onValueChange={(val) => {
@@ -245,15 +259,10 @@ export const WardenVisitorLogs: React.FC = () => {
               }}
             >
               <SelectTrigger className="w-full bg-slate-50 border-slate-200 font-semibold text-slate-800">
-                <SelectValue placeholder="-- Select Hostel Block --" />
+                <SelectValue placeholder="-- Select Hostel Block or Enquiry --" />
               </SelectTrigger>
               <SelectContent>
-                {user?.role === 'ADMIN' && (
-                  <SelectItem value="ALL">All Hostel Blocks</SelectItem>
-                )}
-                {user?.role === 'WARDEN' && hostels.length > 1 && (
-                  <SelectItem value="ALL">All My Assigned Hostels</SelectItem>
-                )}
+                <SelectItem value="ENQUIRY">🏢 General / Campus Enquiries</SelectItem>
                 {hostels.map((h) => (
                   <SelectItem key={h.id} value={String(h.id)}>
                     {h.name} ({h.gender === 'M' ? 'Boys' : h.gender === 'F' ? 'Girls' : 'Co-ed'})

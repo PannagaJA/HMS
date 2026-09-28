@@ -131,14 +131,28 @@ export const VisitorLogsManagement: React.FC = () => {
     window.print();
   };
 
-  // 1. Filter by Hostel first
+  const isEnquiryLog = (l: VisitorLog) => {
+    return (
+      l.relation === 'Enquiry' ||
+      (l.student_name || '').toLowerCase().includes('enquiry') ||
+      (l.purpose || '').toLowerCase().includes('enquiry') ||
+      (l.student_room || '').toLowerCase().includes('reception') ||
+      (l.student_room || '').toLowerCase().includes('office')
+    );
+  };
+
+  // 1. Filter by Hostel / Enquiry
   const hostelFilteredLogs = logs.filter((l) => {
     if (!selectedHostelId) return false;
     if (selectedHostelId === 'ALL') return true;
 
-    // General enquiries belong to campus level, so display them across blocks
-    if (l.relation === 'Enquiry' || (l.student_name || '').includes('Enquiry')) {
-      return true;
+    if (selectedHostelId === 'ENQUIRY') {
+      return isEnquiryLog(l);
+    }
+
+    // Specific hostel block selected: only show students/visitors for this hostel, not campus-level enquiries
+    if (isEnquiryLog(l)) {
+      return false;
     }
 
     const selectedHostelObj = hostels.find((h) => String(h.id) === selectedHostelId);
@@ -174,7 +188,7 @@ export const VisitorLogsManagement: React.FC = () => {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Campus Visitor & Guest Register</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Track external guests, family members, and guardian visits to hostel blocks</p>
+          <p className="text-sm text-slate-500 mt-0.5">Track external guests, family members, guardian visits, and campus enquiries</p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -193,15 +207,15 @@ export const VisitorLogsManagement: React.FC = () => {
         </div>
       </div>
 
-      {/* Filter Toolbar with Hostel Block Selector & Status Tabs */}
+      {/* Filter Toolbar with Hostel Block / Enquiry Selector & Status Tabs */}
       <div className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-        {/* Hostel Selector Dropdown */}
+        {/* Hostel / Enquiry Selector Dropdown */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 flex-1 max-w-md">
           <span className="text-xs font-semibold text-slate-500 whitespace-nowrap flex items-center gap-1.5">
             <Building2 className="w-3.5 h-3.5 text-slate-400" />
-            <span>Select Hostel:</span>
+            <span>Select Hostel / Scope:</span>
           </span>
-          <div className="flex-1 min-w-[200px]">
+          <div className="flex-1 min-w-[220px]">
             <Select
               value={selectedHostelId}
               onValueChange={(val) => {
@@ -210,10 +224,10 @@ export const VisitorLogsManagement: React.FC = () => {
               }}
             >
               <SelectTrigger className="w-full bg-slate-50 border-slate-200 font-semibold text-slate-800">
-                <SelectValue placeholder="-- Select Hostel Block --" />
+                <SelectValue placeholder="-- Select Hostel or Enquiry --" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">All Hostel Blocks</SelectItem>
+                <SelectItem value="ENQUIRY">General / Campus Enquiries</SelectItem>
                 {hostels.map((h) => (
                   <SelectItem key={h.id} value={String(h.id)}>
                     {h.name} ({h.gender === 'M' ? 'Boys' : h.gender === 'F' ? 'Girls' : 'Co-ed'})
@@ -267,9 +281,9 @@ export const VisitorLogsManagement: React.FC = () => {
           <div className="w-12 h-12 rounded-2xl bg-teal-50 text-teal-900 flex items-center justify-center mx-auto border border-teal-200">
             <Building2 className="w-6 h-6" />
           </div>
-          <h3 className="text-base font-bold text-slate-800">Select a Hostel Block</h3>
+          <h3 className="text-base font-bold text-slate-800">Select a Hostel Block or Scope</h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">
-            Choose a hostel block from the dropdown above to view and track external campus visitor logs.
+            Choose a specific hostel block, all visitors, or select "General / Campus Enquiries" to view and track logs.
           </p>
         </div>
       ) : (
@@ -278,7 +292,9 @@ export const VisitorLogsManagement: React.FC = () => {
           <div className="grid grid-cols-1 gap-4 md:hidden">
             {paginatedLogs.length === 0 ? (
               <div className="bg-white p-10 rounded-3xl border border-slate-200 text-center text-slate-400 text-sm">
-                No visitor records found for this hostel block.
+                {selectedHostelId === 'ENQUIRY'
+                  ? 'No general campus enquiry records found.'
+                  : 'No visitor records found for this selection.'}
               </div>
             ) : (
               paginatedLogs.map((log) => (
@@ -357,7 +373,9 @@ export const VisitorLogsManagement: React.FC = () => {
                   {paginatedLogs.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="py-10 text-center text-slate-400">
-                        No visitor records found for this hostel block.
+                        {selectedHostelId === 'ENQUIRY'
+                          ? 'No general campus enquiry records found.'
+                          : 'No visitor records found for this selection.'}
                       </td>
                     </tr>
                   ) : (
