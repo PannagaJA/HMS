@@ -12,7 +12,10 @@ import {
   Trash2,
   X,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Paperclip,
+  Image as ImageIcon,
+  FileText
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -59,6 +62,65 @@ export const Announcements: React.FC = () => {
     target_hostel_id: '' as string
   });
   const [hostels, setHostels] = useState<{ id: number; name: string }[]>([]);
+
+  // Attachment State (< 1 MB)
+  const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
+  const [attachmentPreview, setAttachmentPreview] = useState<string>('');
+  const [attachmentName, setAttachmentName] = useState<string>('');
+  const [attachmentType, setAttachmentType] = useState<'image' | 'pdf' | ''>('');
+  const [attachmentSize, setAttachmentSize] = useState<number>(0);
+
+  // Dedicated File Preview Modal State (Image / PDF Viewer)
+  const [previewModalUrl, setPreviewModalUrl] = useState<string | null>(null);
+  const [previewModalName, setPreviewModalName] = useState<string>('');
+  const [previewModalType, setPreviewModalType] = useState<'image' | 'pdf' | ''>('');
+
+  const handleOpenPreview = (url: string, name?: string, type?: 'image' | 'pdf') => {
+    const isImage = type === 'image' || url.startsWith('data:image/') || /\.(png|jpe?g|webp|gif|avif)$/i.test(name || '');
+    setPreviewModalUrl(url);
+    setPreviewModalName(name || (isImage ? 'Attached Image' : 'Attached Document.pdf'));
+    setPreviewModalType(isImage ? 'image' : 'pdf');
+  };
+
+  const handleAttachmentSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Strict 1 MB size limit (1024 * 1024 bytes)
+    if (file.size > 1024 * 1024) {
+      showError('Attachment must be less than 1 MB in size.');
+      e.target.value = '';
+      return;
+    }
+
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    const isImage = file.type.startsWith('image/');
+
+    if (!isPdf && !isImage) {
+      showError('Only Images (PNG, JPG, WebP) and PDF files are allowed.');
+      e.target.value = '';
+      return;
+    }
+
+    setAttachmentFile(file);
+    setAttachmentName(file.name);
+    setAttachmentSize(file.size);
+    setAttachmentType(isPdf ? 'pdf' : 'image');
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setAttachmentPreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveAttachment = () => {
+    setAttachmentFile(null);
+    setAttachmentPreview('');
+    setAttachmentName('');
+    setAttachmentType('');
+    setAttachmentSize(0);
+  };
 
   const fetchAnnouncements = async () => {
     if (!user) return;
@@ -192,7 +254,9 @@ export const Announcements: React.FC = () => {
         target_roles: newAnnouncement.target_roles,
         created_by_role: user?.role,
         created_by_name: user?.first_name ? `${user.first_name} ${user.last_name || ''}`.trim() : 'Staff Member',
-        is_circular: false,
+        is_circular: Boolean(attachmentPreview),
+        file_url: attachmentPreview || undefined,
+        file_name: attachmentName || undefined,
         target_hostel_id: newAnnouncement.target_hostel_id ? parseInt(newAnnouncement.target_hostel_id) : null,
       };
 
@@ -205,6 +269,7 @@ export const Announcements: React.FC = () => {
       showSuccess('Announcement published successfully.');
       setShowCreateModal(false);
       setNewAnnouncement({ title: '', message: '', priority: 'low', target_roles: [], expires_at: '', target_hostel_id: '' });
+      handleRemoveAttachment();
       if (activeTab === 'sent') {
         setPage(1);
         fetchAnnouncements();
@@ -360,9 +425,38 @@ export const Announcements: React.FC = () => {
                   {announcement.title}
                 </h3>
                 
-                <p className="text-sm text-slate-600 line-clamp-3 mb-4 flex-1 break-words">
+                <p className="text-sm text-slate-600 line-clamp-3 mb-3 flex-1 break-words">
                   {announcement.message}
                 </p>
+
+                {/* Card Attachment Preview */}
+                {announcement.file_url && (
+                  <div className="mb-3">
+                    {(announcement.file_url.startsWith('data:image/') || /\.(png|jpe?g|webp|gif|avif)$/i.test(announcement.file_name || '')) ? (
+                      <div className="relative rounded-xl overflow-hidden border border-slate-100 bg-slate-50 h-32 flex items-center justify-center">
+                        <img 
+                          src={announcement.file_url} 
+                          alt={announcement.file_name || 'Announcement Attachment'} 
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                        />
+                        <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-xs text-white text-[10px] font-semibold flex items-center gap-1">
+                          <ImageIcon className="w-3 h-3" /> Image
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2 p-2.5 rounded-xl bg-purple-50 border border-purple-100 text-purple-900">
+                        <FileText className="w-4 h-4 text-purple-700 shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <span className="text-xs font-semibold block truncate">
+                            {announcement.file_name || 'Attached Document.pdf'}
+                          </span>
+                          <span className="text-[10px] text-purple-600 block">PDF Attachment</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="pt-4 mt-auto border-t border-slate-100 flex items-center justify-between">
                   <div className="flex flex-col gap-0.5">
@@ -381,7 +475,7 @@ export const Announcements: React.FC = () => {
                   {activeTab === 'sent' ? (
                     <button
                       onClick={(e) => handleDelete(announcement.id, e)}
-                      className="flex items-center gap-1 text-xs font-bold text-rose-600 hover:text-rose-700 transition-colors p-1.5 rounded-md hover:bg-rose-50"
+                      className="flex items-center gap-1 text-xs font-bold text-rose-600 hover:text-rose-700 transition-colors p-1.5 rounded-md hover:bg-rose-50 cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" /> Delete
                     </button>
@@ -423,7 +517,7 @@ export const Announcements: React.FC = () => {
                   </span>
                   {selectedAnnouncement.is_circular && (
                     <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-md bg-purple-100 text-purple-700 border border-purple-200">
-                      Official Circular
+                      Official Circular / Attachment
                     </span>
                   )}
                 </div>
@@ -457,22 +551,85 @@ export const Announcements: React.FC = () => {
                 )}
               </div>
 
-              {selectedAnnouncement.is_circular && selectedAnnouncement.file_url && (
-                <div className="flex items-center justify-between p-4 mb-6 bg-purple-50 rounded-2xl border border-purple-100">
-                  <div>
-                    <p className="text-xs font-bold text-purple-900">Attached Document</p>
-                    <p className="text-[10px] text-purple-700 mt-0.5 truncate max-w-[200px]">
-                      {selectedAnnouncement.file_name || 'Document.pdf'}
-                    </p>
-                  </div>
-                  <a 
-                    href={selectedAnnouncement.file_url} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-lg shadow-sm transition-colors"
-                  >
-                    <FileDown className="w-3.5 h-3.5" /> Download
-                  </a>
+              {/* Attachment Display (Image vs PDF) */}
+              {selectedAnnouncement.file_url && (
+                <div className="mb-6">
+                  {(selectedAnnouncement.file_url.startsWith('data:image/') || /\.(png|jpe?g|webp|gif|avif)$/i.test(selectedAnnouncement.file_name || '')) ? (
+                    <div className="space-y-3 p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                          <ImageIcon className="w-4 h-4 text-teal-700" />
+                          <span>Attached Image</span>
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenPreview(selectedAnnouncement.file_url!, selectedAnnouncement.file_name, 'image')}
+                            className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-lg shadow-2xs transition-colors cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-teal-700" /> View Image
+                          </button>
+                          <a
+                            href={selectedAnnouncement.file_url}
+                            download={selectedAnnouncement.file_name || 'announcement-image.png'}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0B1437] hover:bg-[#111f54] text-white text-xs font-bold rounded-lg shadow-2xs transition-colors cursor-pointer"
+                          >
+                            <FileDown className="w-3.5 h-3.5" /> Download
+                          </a>
+                        </div>
+                      </div>
+                      <div 
+                        onClick={() => handleOpenPreview(selectedAnnouncement.file_url!, selectedAnnouncement.file_name, 'image')}
+                        className="rounded-xl overflow-hidden border border-slate-200/80 bg-white cursor-pointer group relative"
+                        title="Click to view full image"
+                      >
+                        <img
+                          src={selectedAnnouncement.file_url}
+                          alt={selectedAnnouncement.file_name || 'Attached Image'}
+                          className="w-full max-h-72 object-contain mx-auto group-hover:opacity-95 transition-opacity"
+                        />
+                        <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                          <span className="px-3 py-1.5 rounded-full bg-white/90 text-slate-900 text-xs font-bold shadow-sm flex items-center gap-1.5">
+                            <Eye className="w-3.5 h-3.5 text-teal-700" /> Click to Expand
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-purple-50 rounded-2xl border border-purple-100 gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-purple-100 flex items-center justify-center text-purple-700 shrink-0">
+                          <FileText className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-purple-950">Attached PDF Document</p>
+                          <p className="text-[10px] text-purple-700 mt-0.5 truncate max-w-[200px] sm:max-w-xs">
+                            {selectedAnnouncement.file_name || 'Document.pdf'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button 
+                          type="button"
+                          onClick={() => handleOpenPreview(selectedAnnouncement.file_url!, selectedAnnouncement.file_name, 'pdf')}
+                          className="flex items-center gap-1.5 px-3 py-2 bg-white border border-purple-200 hover:bg-purple-100/60 text-purple-900 text-xs font-bold rounded-xl shadow-2xs transition-colors cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-purple-700" /> View Document
+                        </button>
+                        <a 
+                          href={selectedAnnouncement.file_url} 
+                          download={selectedAnnouncement.file_name || 'Document.pdf'}
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1.5 px-3.5 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl shadow-2xs transition-colors cursor-pointer"
+                        >
+                          <FileDown className="w-3.5 h-3.5" /> Download PDF
+                        </a>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -485,14 +642,14 @@ export const Announcements: React.FC = () => {
               {(activeTab === 'sent' || selectedAnnouncement.created_by_role === user?.role || user?.role === 'ADMIN') ? (
                 <button
                   onClick={() => handleDelete(selectedAnnouncement.id)}
-                  className="px-4 py-2 bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5"
+                  className="px-4 py-2 bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" /> Delete
                 </button>
               ) : <div />}
               <button
                 onClick={() => setSelectedAnnouncement(null)}
-                className="px-5 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-bold rounded-xl hover:bg-slate-50 transition-colors shadow-sm"
+                className="px-5 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-bold rounded-xl hover:bg-slate-50 transition-colors shadow-sm cursor-pointer"
               >
                 Close
               </button>
@@ -610,6 +767,80 @@ export const Announcements: React.FC = () => {
                 </div>
               </div>
 
+              {/* Attachment Upload (Optional, max 1MB) */}
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-1.5">
+                  Attachment (Optional)
+                  <span className="font-normal text-slate-500 ml-2 text-xs">Image or PDF under 1 MB</span>
+                </label>
+                {!attachmentPreview ? (
+                  <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-200 hover:border-[#0B1437]/50 rounded-2xl p-4 cursor-pointer bg-slate-50/50 hover:bg-slate-50 transition-all group">
+                    <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center mb-1.5 group-hover:bg-[#0B1437]/10 transition-colors">
+                      <Paperclip className="w-5 h-5 text-slate-500 group-hover:text-[#0B1437]" />
+                    </div>
+                    <span className="text-xs font-bold text-slate-700 group-hover:text-[#0B1437]">
+                      Click to upload Image or PDF
+                    </span>
+                    <span className="text-[10px] text-slate-400 mt-0.5">Supports PNG, JPG, WebP, PDF (Max 1 MB)</span>
+                    <input
+                      type="file"
+                      accept="image/png, image/jpeg, image/webp, application/pdf"
+                      className="hidden"
+                      onChange={handleAttachmentSelect}
+                    />
+                  </label>
+                ) : (
+                  <div className="flex items-center justify-between p-3 bg-slate-50 rounded-2xl border border-slate-200">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {attachmentType === 'image' ? (
+                        <img
+                          src={attachmentPreview}
+                          alt="Preview"
+                          className="w-12 h-12 rounded-xl object-cover border border-slate-200 cursor-pointer hover:opacity-90"
+                          onClick={() => handleOpenPreview(attachmentPreview, attachmentName, 'image')}
+                          title="Click to preview"
+                        />
+                      ) : (
+                        <div 
+                          className="w-12 h-12 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center border border-purple-200 cursor-pointer hover:bg-purple-200/80 transition-colors"
+                          onClick={() => handleOpenPreview(attachmentPreview, attachmentName, 'pdf')}
+                          title="Click to preview PDF"
+                        >
+                          <FileText className="w-6 h-6" />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-800 truncate max-w-[200px]">
+                          {attachmentName}
+                        </p>
+                        <p className="text-[10px] text-slate-400">
+                          {(attachmentSize / 1024).toFixed(1)} KB • {attachmentType.toUpperCase()}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenPreview(attachmentPreview, attachmentName, attachmentType as any)}
+                        className="px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-[#0B1437] hover:bg-slate-200 transition-colors cursor-pointer flex items-center gap-1 text-xs font-semibold"
+                        title="View / Preview uploaded file"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-teal-700" />
+                        <span>Preview</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleRemoveAttachment}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                        title="Remove attachment"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div>
                 <label className="block text-sm font-bold text-slate-700 mb-1.5">
                   Expire Date (Optional)
@@ -630,20 +861,98 @@ export const Announcements: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="px-5 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-200 bg-slate-100 rounded-xl transition-colors"
+                className="px-5 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-200 bg-slate-100 rounded-xl transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 onClick={handleCreateAnnouncement}
                 disabled={isSubmitting || !newAnnouncement.title || !newAnnouncement.message || newAnnouncement.target_roles.length === 0}
-                className="flex items-center gap-2 px-6 py-2.5 bg-[#0B1437] hover:bg-[#111f54] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl transition-all shadow-sm"
+                className="flex items-center gap-2 px-6 py-2.5 bg-[#0B1437] hover:bg-[#111f54] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl transition-all shadow-sm cursor-pointer"
               >
                 {isSubmitting ? (
                   <><Loader2 className="w-4 h-4 animate-spin" /> Sending...</>
                 ) : (
                   'Publish Announcement'
                 )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Dedicated In-App File / Image / PDF Viewer Modal */}
+      {previewModalUrl && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl max-w-4xl w-full shadow-2xl flex flex-col max-h-[92vh] overflow-hidden border border-slate-200 animate-in zoom-in-95 duration-200">
+            {/* Header */}
+            <div className="p-4 sm:px-6 border-b border-slate-100 flex items-center justify-between gap-4 shrink-0 bg-slate-50/80">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className={`p-2 rounded-xl ${previewModalType === 'image' ? 'bg-teal-50 text-teal-700' : 'bg-purple-50 text-purple-700'}`}>
+                  {previewModalType === 'image' ? <ImageIcon className="w-5 h-5" /> : <FileText className="w-5 h-5" />}
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-slate-900 truncate max-w-xs sm:max-w-md">
+                    {previewModalName || 'Attachment Preview'}
+                  </h3>
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    {previewModalType === 'image' ? 'Image File Preview' : 'PDF Document Preview'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={previewModalUrl}
+                  download={previewModalName || 'attachment'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0B1437] hover:bg-[#111f54] text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer"
+                >
+                  <FileDown className="w-3.5 h-3.5" />
+                  <span>Download</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewModalUrl(null)}
+                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
+                  title="Close viewer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Viewer Content Body */}
+            <div className="p-4 sm:p-6 overflow-y-auto flex-1 flex items-center justify-center bg-slate-900/5 min-h-[400px]">
+              {previewModalType === 'image' ? (
+                <div className="flex items-center justify-center w-full h-full max-h-[75vh]">
+                  <img
+                    src={previewModalUrl}
+                    alt={previewModalName || 'Preview'}
+                    className="max-w-full max-h-[75vh] object-contain rounded-2xl shadow-md border border-slate-200 bg-white"
+                  />
+                </div>
+              ) : (
+                <div className="w-full h-full min-h-[550px] max-h-[75vh] flex flex-col">
+                  <iframe
+                    src={previewModalUrl}
+                    title={previewModalName || 'PDF Viewer'}
+                    className="w-full h-[70vh] rounded-2xl border border-slate-200 bg-white shadow-sm"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="p-3.5 px-6 border-t border-slate-100 bg-slate-50 flex items-center justify-between shrink-0 text-xs text-slate-500 font-medium">
+              <span>{previewModalName}</span>
+              <button
+                type="button"
+                onClick={() => setPreviewModalUrl(null)}
+                className="px-4 py-1.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold rounded-xl transition-colors cursor-pointer"
+              >
+                Close Viewer
               </button>
             </div>
           </div>
