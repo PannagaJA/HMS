@@ -575,7 +575,7 @@ export const Announcements: React.FC = () => {
                       <SelectValue placeholder="Select Target Hostel" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="ALL">🏫 All Hostels</SelectItem>
+                      <SelectItem value="ALL">All Hostels</SelectItem>
                       {hostels.map(h => (
                         <SelectItem key={h.id} value={h.id.toString()}>
                           {h.name}
