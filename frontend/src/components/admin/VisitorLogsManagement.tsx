@@ -327,6 +327,11 @@ export const VisitorLogsManagement: React.FC = () => {
                       <span className="text-[10px] text-slate-500 block truncate">
                         {log.student_room || log.room_no ? formatFloorRoom(log.floor, log.student_room || log.room_no) : log.enrollment_no || ''}
                       </span>
+                      {(log.course || log.semester || log.batch) && (
+                        <span className="text-[10px] font-medium text-teal-800 block truncate mt-0.5">
+                          {[log.course, log.semester ? `Sem ${log.semester}` : null, log.batch].filter(Boolean).join(' · ')}
+                        </span>
+                      )}
                     </div>
                     <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
                       <span className="block text-[10px] font-semibold text-slate-400 uppercase">Relation & Time</span>
@@ -404,6 +409,11 @@ export const VisitorLogsManagement: React.FC = () => {
                         <td className="py-4 px-4 text-xs">
                           <span className="font-bold text-slate-800">{log.student_name}</span>
                           <div className="text-slate-400">{log.student_room || log.room_no ? formatFloorRoom(log.floor, log.student_room || log.room_no) : log.enrollment_no || ''}</div>
+                          {(log.course || log.semester || log.batch) && (
+                            <div className="text-[10px] font-medium text-teal-800 mt-0.5">
+                              {[log.course, log.semester ? `Sem ${log.semester}` : null, log.batch].filter(Boolean).join(' · ')}
+                            </div>
+                          )}
                         </td>
                         <td className="py-4 px-4 text-xs text-slate-600">
                           {log.purpose}

@@ -338,6 +338,11 @@ export const WardenVisitorLogs: React.FC = () => {
                           {formatFloorRoom(log.floor, log.room_no || log.student_room)}
                         </span>
                       )}
+                      {(log.course || log.semester || log.batch) && (
+                        <span className="text-[10px] font-medium text-teal-800 block font-normal mt-0.5">
+                          {[log.course, log.semester ? `Sem ${log.semester}` : null, log.batch].filter(Boolean).join(' · ')}
+                        </span>
+                      )}
                     </div>
                   </div>
                   <div className="flex items-center justify-between text-slate-600">
@@ -414,6 +419,11 @@ export const WardenVisitorLogs: React.FC = () => {
                         {(log.room_no || log.student_room) && (
                           <div className="text-[10px] text-slate-400 font-normal">
                             {formatFloorRoom(log.floor, log.room_no || log.student_room)}
+                          </div>
+                        )}
+                        {(log.course || log.semester || log.batch) && (
+                          <div className="text-[10px] font-medium text-teal-800 font-normal mt-0.5">
+                            {[log.course, log.semester ? `Sem ${log.semester}` : null, log.batch].filter(Boolean).join(' · ')}
                           </div>
                         )}
                       </td>

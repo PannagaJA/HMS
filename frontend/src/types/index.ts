@@ -173,6 +173,9 @@ export interface VisitorLog {
   purpose: string;
   student_name?: string;
   enrollment_no?: string;
+  course?: string;
+  semester?: string;
+  batch?: string;
   student_room?: string;
   room_no?: string;
   floor?: number | string;
