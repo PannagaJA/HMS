@@ -1,15 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Building2, Calendar, CheckCircle2, RotateCcw, Utensils } from 'lucide-react';
+import { Building2, Calendar, Utensils } from 'lucide-react';
 import type { Menu, MealType, HostelStudent } from '../../types';
 import { apiClient } from '../../api/apiClient';
 import { formatTimeRange12 } from '../../lib/utils';
-import { useNotification } from '../../context/NotificationContext';
 
 export const StudentMeals: React.FC = () => {
-  const { showSuccess, showError, confirm } = useNotification();
   const [todayMenu, setTodayMenu] = useState<{ day_name: string; meals: Menu[]; hostel_id?: number | null } | null>(null);
   const [mealTypes, setMealTypes] = useState<MealType[]>([]);
-  const [skippedMealIds, setSkippedMealIds] = useState<number[]>([]);
   const [studentProfile, setStudentProfile] = useState<HostelStudent | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -44,10 +41,9 @@ export const StudentMeals: React.FC = () => {
         ? `/hms/menus/today_menu/?hostel_id=${resolvedHostelId}`
         : '/hms/menus/today_menu/';
 
-      const [menuRes, mealTypesRes, skipsRes] = await Promise.allSettled([
+      const [menuRes, mealTypesRes] = await Promise.allSettled([
         apiClient.get(menuEndpoint),
         apiClient.get<MealType[]>('/hms/meal-types/'),
-        apiClient.get<number[]>('/mess/skips/'),
       ]);
 
       if (menuRes.status === 'fulfilled') {
@@ -61,58 +57,10 @@ export const StudentMeals: React.FC = () => {
       } else {
         console.error('[StudentMeals] meal-types fetch failed:', mealTypesRes.reason);
       }
-
-      if (skipsRes.status === 'fulfilled' && Array.isArray(skipsRes.value.data)) {
-        setSkippedMealIds(skipsRes.value.data);
-      } else if (skipsRes.status === 'rejected') {
-        console.warn('[StudentMeals] meal skips fetch failed (non-critical):', skipsRes.reason);
-      }
     } catch (err) {
       console.error('Failed to load meals', err);
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  const handleToggleSkipMeal = async (mealTypeId: number, mealName: string) => {
-    const isSkipped = skippedMealIds.includes(mealTypeId);
-
-    if (!isSkipped) {
-      const isConfirmed = await confirm({
-        title: `Skip ${mealName} Today?`,
-        message: `Opt out of ${mealName}? The applicable daily rebate will be calculated on your monthly mess bill.`,
-        confirmText: 'Opt Out / Skip Meal'
-      });
-      if (!isConfirmed) return;
-
-      try {
-        const today = new Date().toISOString().split('T')[0];
-        await apiClient.post('/mess/skips/', {
-          date: today,
-          meal_type: mealTypeId,
-          skip_type: 'SKIP',
-          reason: 'Student opted out from portal',
-        });
-        setSkippedMealIds((prev) => [...prev, mealTypeId]);
-        showSuccess(`${mealName} opt-out recorded. Rebate noted for monthly billing.`);
-      } catch (err: any) {
-        showError(err.response?.data?.detail || 'Failed to record meal skip');
-      }
-    } else {
-      const isConfirmed = await confirm({
-        title: `Rejoin ${mealName}?`,
-        message: `Cancel your opt-out and participate in ${mealName} today?`,
-        confirmText: 'Rejoin Meal'
-      });
-      if (!isConfirmed) return;
-
-      try {
-        await apiClient.delete(`/mess/skips/${mealTypeId}/`);
-        setSkippedMealIds((prev) => prev.filter((id) => id !== mealTypeId));
-        showSuccess(`Rejoined ${mealName}. You are registered for dining today.`);
-      } catch (err: any) {
-        showError(err.response?.data?.detail || 'Failed to cancel meal skip');
-      }
     }
   };
 
@@ -165,16 +113,11 @@ export const StudentMeals: React.FC = () => {
               const timeTo = mealTypeObj?.time_to || mealTypeObj?.end_time || '';
               const mealTypeId = Number((meal as any).meal_type_id || mealTypeObj?.id || 0);
               const itemsList = (meal as any).items_detail || (meal as any).items || [];
-              const isSkipped = skippedMealIds.includes(mealTypeId);
 
               return (
                 <div
                   key={(meal as any).id || mealTypeId}
-                  className={`p-6 rounded-3xl border flex flex-col justify-between transition-all ${
-                    isSkipped
-                      ? 'bg-amber-50/50 border-amber-200/80 shadow-2xs'
-                      : 'bg-slate-50 border-slate-200/80 shadow-xs hover:border-slate-300'
-                  }`}
+                  className="p-6 rounded-3xl border flex flex-col justify-between transition-all bg-slate-50 border-slate-200/80 shadow-xs hover:border-slate-300"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-3">
@@ -208,33 +151,6 @@ export const StudentMeals: React.FC = () => {
                       )}
                     </div>
                   </div>
-
-                  <div className="pt-4 border-t border-slate-200/60">
-                    {isSkipped ? (
-                      <div className="space-y-2">
-                        <div className="py-2 text-center text-xs font-bold text-amber-900 bg-amber-100/80 border border-amber-300 rounded-full flex items-center justify-center gap-1.5 shadow-2xs">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-amber-800" />
-                          <span>Meal Skipped Today</span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleSkipMeal(mealTypeId, mealName)}
-                          className="w-full py-1.5 rounded-full text-slate-500 hover:text-slate-800 text-[11px] font-semibold hover:bg-amber-100/50 transition-colors cursor-pointer flex items-center justify-center gap-1"
-                        >
-                          <RotateCcw className="w-3 h-3" />
-                          <span>Cancel Opt-Out</span>
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleToggleSkipMeal(mealTypeId, mealName)}
-                        className="w-full py-2.5 rounded-full bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100 hover:text-slate-900 transition-all cursor-pointer shadow-2xs"
-                      >
-                        Skip Meal Today
-                      </button>
-                    )}
-                  </div>
                 </div>
               );
             })}
@@ -243,7 +159,6 @@ export const StudentMeals: React.FC = () => {
           // Fallback: render from mealTypes when no menus configured for today
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {mealTypes.map((mealType) => {
-              const isSkipped = skippedMealIds.includes(Number(mealType.id));
               return (
                 <div
                   key={mealType.id}
@@ -261,15 +176,6 @@ export const StudentMeals: React.FC = () => {
                         No menu configured for today
                       </div>
                     </div>
-                  </div>
-                  <div className="pt-4 border-t border-slate-200/60">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleSkipMeal(Number(mealType.id), mealType.description || mealType.name)}
-                      className="w-full py-2.5 rounded-full bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition-all cursor-pointer shadow-2xs"
-                    >
-                      {isSkipped ? 'Cancel Opt-Out' : 'Skip Meal Today'}
-                    </button>
                   </div>
                 </div>
               );

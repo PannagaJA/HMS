@@ -290,7 +290,7 @@ export const StudentDashboard: React.FC = () => {
             Mess & Dining Schedule
           </h3>
           <p className="text-xs text-slate-500 mt-1 mb-4">
-            Inspect today's breakfast, lunch, snacks, and dinner or skip meals for rebates.
+            Inspect today's breakfast, lunch, snacks, and dinner dining timetable.
           </p>
           <div className="flex items-center gap-1.5 text-xs font-bold text-[#0B1437] group-hover:translate-x-1 transition-transform">
             <span>Go to Mess & Dining</span>
