@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from '../ui/select';
 import { formatTime12 } from '../../lib/utils';
+import { isNonEmptyText } from '../../utils/validators';
 import { Pagination } from '../common/Pagination';
 
 export const StudentGatePasses: React.FC = () => {
@@ -58,9 +59,23 @@ export const StudentGatePasses: React.FC = () => {
 
   const handleApplyPass = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!outDate || !outTime || !returnDate || !returnTime) {
+      showError('Please select out date, out time, return date, and return time.');
+      return;
+    }
+    if (!isNonEmptyText(reason)) {
+      showError('Please enter a valid purpose / destination for your gate pass.');
+      return;
+    }
+    const outDt = new Date(`${outDate}T${outTime}`);
+    const retDt = new Date(`${returnDate}T${returnTime}`);
+    if (isNaN(outDt.getTime()) || isNaN(retDt.getTime()) || retDt <= outDt) {
+      showError('Expected return date & time must be after your out date & time.');
+      return;
+    }
     applyMutation.mutate({
       pass_type: passType,
-      reason,
+      reason: reason.trim(),
       out_date: outDate,
       out_time: outTime,
       expected_return_date: returnDate,

@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../api/apiClient';
 import { useNotification } from '../../context/NotificationContext';
+import { isNonEmptyText, isValidEmail, isValidIndianPhone } from '../../utils/validators';
 import type { HostelStudent } from '../../types';
 
 export const HMSProfile: React.FC = () => {
@@ -95,6 +96,18 @@ export const HMSProfile: React.FC = () => {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isNonEmptyText(name)) {
+      showError('Please enter your full name.');
+      return;
+    }
+    if (!isValidEmail(email)) {
+      showError('Please enter a valid email address.');
+      return;
+    }
+    if (!isValidIndianPhone(phone)) {
+      showError('Please enter a valid 10-digit phone number starting with 6-9.');
+      return;
+    }
     setIsSaving(true);
     setSuccessMsg('');
     try {

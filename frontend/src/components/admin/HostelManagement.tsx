@@ -4,6 +4,7 @@ import type { Hostel, HostelWarden, HostelCaretaker } from '../../types';
 import { apiClient } from '../../api/apiClient';
 import { adminService } from '../../services/adminService';
 import { useNotification } from '../../context/NotificationContext';
+import { isNonEmptyText, isValidEmail, isValidIndianPhone } from '../../utils/validators';
 import {
   Select,
   SelectContent,
@@ -85,8 +86,16 @@ export const HostelManagement: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isNonEmptyText(name)) {
+      showError('Please enter a valid hostel block name.');
+      return;
+    }
+    if (!floorCount || Number(floorCount) < 1 || Number(floorCount) > 50) {
+      showError('Floor count must be between 1 and 50.');
+      return;
+    }
     const payload = {
-      name,
+      name: name.trim(),
       gender,
       floor_count: floorCount,
       warden: wardenId !== 'none' ? wardenId : null,
@@ -131,6 +140,18 @@ export const HostelManagement: React.FC = () => {
   const handleEnrollStaffSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!enrollRole) return;
+    if (!isNonEmptyText(staffName)) {
+      showError('Please enter the staff member name.');
+      return;
+    }
+    if (staffEmail.trim() && !isValidEmail(staffEmail)) {
+      showError('Please enter a valid email address.');
+      return;
+    }
+    if (staffPhone.trim() && !isValidIndianPhone(staffPhone)) {
+      showError('Please enter a valid 10-digit phone number starting with 6-9.');
+      return;
+    }
     setIsSubmittingStaff(true);
 
     try {

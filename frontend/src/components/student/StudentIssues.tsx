@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from '../ui/select';
 import { Pagination } from '../common/Pagination';
+import { isNonEmptyText } from '../../utils/validators';
 
 export const StudentIssues: React.FC = () => {
   const { showSuccess, showError } = useNotification();
@@ -96,12 +97,16 @@ export const StudentIssues: React.FC = () => {
 
   const handleRaiseIssue = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isNonEmptyText(issueTitle) || !isNonEmptyText(issueDesc)) {
+      showError('Please provide both an issue title and description.');
+      return;
+    }
     setIsSubmitting(true);
     try {
       await apiClient.post('/hms/issues/', {
-        title: issueTitle,
+        title: issueTitle.trim(),
         category: issueCategory,
-        description: issueDesc,
+        description: issueDesc.trim(),
         priority: issuePriority,
         image_url: imagePreview || undefined,
       });

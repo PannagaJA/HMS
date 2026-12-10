@@ -3,6 +3,7 @@ import { Plus, Trash2, Edit2, Phone, Mail } from 'lucide-react';
 import type { HostelWarden, HostelCaretaker } from '../../types';
 import { adminService } from '../../services/adminService';
 import { useNotification } from '../../context/NotificationContext';
+import { isNonEmptyText, isValidEmail, isValidIndianPhone } from '../../utils/validators';
 
 export const StaffManagement: React.FC = () => {
   const { showSuccess, showError, confirm } = useNotification();
@@ -67,6 +68,22 @@ export const StaffManagement: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isNonEmptyText(name)) {
+      showError('Please enter the staff member name.');
+      return;
+    }
+    if (email.trim() && !isValidEmail(email)) {
+      showError('Please enter a valid institutional email address.');
+      return;
+    }
+    if (phone.trim() && !isValidIndianPhone(phone)) {
+      showError('Please enter a valid 10-digit phone number starting with 6-9.');
+      return;
+    }
+    if (Number(experience) < 0) {
+      showError('Experience cannot be negative.');
+      return;
+    }
     setIsSubmitting(true);
     try {
       const payload: any = {

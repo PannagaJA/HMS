@@ -22,6 +22,7 @@ import { adminService } from '../../services/adminService';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { useDebounce } from '../../hooks/useDebounce';
+import { isNonEmptyText, isValidEmail, isValidIndianPhone } from '../../utils/validators';
 import { Pagination } from '../common/Pagination';
 import {
   Select,
@@ -219,8 +220,16 @@ export const UserManagement: React.FC = () => {
 
   const handleEnrollSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!enrollFirstName.trim() || !enrollEmail.trim()) {
+    if (!isNonEmptyText(enrollFirstName) || !isNonEmptyText(enrollEmail)) {
       showError('First name and email are required.');
+      return;
+    }
+    if (!isValidEmail(enrollEmail)) {
+      showError('Please enter a valid email address.');
+      return;
+    }
+    if (enrollPhone.trim() && !isValidIndianPhone(enrollPhone)) {
+      showError('Please enter a valid 10-digit phone number starting with 6-9.');
       return;
     }
     setIsEnrolling(true);
@@ -296,9 +305,27 @@ export const UserManagement: React.FC = () => {
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingUser) return;
-    if (!editFirstName.trim()) {
+    if (!isNonEmptyText(editFirstName)) {
       showError('First name is required.');
       return;
+    }
+    if (editPhone.trim() && !isValidIndianPhone(editPhone)) {
+      showError('Please enter a valid 10-digit phone number starting with 6-9.');
+      return;
+    }
+    if (editingUser.role === 'STUDENT' && editStudentId) {
+      if (editStudentEmail.trim() && !isValidEmail(editStudentEmail)) {
+        showError('Please enter a valid student email address.');
+        return;
+      }
+      if (editGuardianPhone.trim() && !isValidIndianPhone(editGuardianPhone)) {
+        showError('Please enter a valid 10-digit guardian phone number starting with 6-9.');
+        return;
+      }
+      if (editEmergencyContact.trim() && !isValidIndianPhone(editEmergencyContact)) {
+        showError('Please enter a valid 10-digit emergency contact number starting with 6-9.');
+        return;
+      }
     }
     setIsSavingEdit(true);
     try {

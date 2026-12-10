@@ -15,6 +15,7 @@ import {
 } from '../ui/select';
 import { Pagination } from '../common/Pagination';
 import { formatFloorRoom } from '../../utils/formatters';
+import { isNonEmptyText, isValidIndianPhone } from '../../utils/validators';
 
 export const VisitorLogsManagement: React.FC = () => {
   const { showSuccess, showError, confirm } = useNotification();
@@ -84,6 +85,18 @@ export const VisitorLogsManagement: React.FC = () => {
     const effectiveHostelId = modalHostelId || (hostels.length > 0 ? String(hostels[0].id) : undefined);
     if (!isEnquiry && !effectiveHostelId) {
       showError('Please select a hostel block.');
+      return;
+    }
+    if (!isNonEmptyText(visitorName)) {
+      showError('Please enter the visitor name.');
+      return;
+    }
+    if (visitorPhone.trim() && !isValidIndianPhone(visitorPhone)) {
+      showError('Please enter a valid 10-digit mobile number starting with 6-9.');
+      return;
+    }
+    if (!isEnquiry && !isNonEmptyText(studentName)) {
+      showError('Please enter the resident student name.');
       return;
     }
     try {

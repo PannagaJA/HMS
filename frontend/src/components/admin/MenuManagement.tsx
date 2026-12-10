@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Plus, Trash2, Edit2, Download, Check, X, Clock, Coffee, Sun, Sunset, Moon, UtensilsCrossed, Building2, Search, Utensils } from 'lucide-react';
 import type { MealType, MenuItem, Menu, Hostel } from '../../types';
 import { useNotification } from '../../context/NotificationContext';
+import { isNonEmptyText } from '../../utils/validators';
 import { useAuth } from '../../context/AuthContext';
 import { wardenService } from '../../services/wardenService';
 import { adminService } from '../../services/adminService';
@@ -129,10 +130,14 @@ export const MenuManagement: React.FC = () => {
 
   const handleSaveItem = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isNonEmptyText(itemName)) {
+      showError('Please enter a valid dish / food item name.');
+      return;
+    }
     const payload = {
-      name: itemName,
-      category: itemCategory,
-      description: itemDesc,
+      name: itemName.trim(),
+      category: itemCategory.trim(),
+      description: itemDesc.trim(),
       is_veg: isVeg,
       vegetarian: isVeg,
     };

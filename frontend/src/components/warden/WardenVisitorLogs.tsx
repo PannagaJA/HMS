@@ -23,6 +23,7 @@ import {
 } from '../ui/select';
 import { Pagination } from '../common/Pagination';
 import { formatFloorRoom } from '../../utils/formatters';
+import { isNonEmptyText, isValidIndianPhone } from '../../utils/validators';
 
 export const WardenVisitorLogs: React.FC = () => {
   const { user } = useAuth();
@@ -118,8 +119,24 @@ export const WardenVisitorLogs: React.FC = () => {
 
   const handleCreateLog = async (e: React.FormEvent) => {
     e.preventDefault();
+    const isEnquiry = checkInTab === 'ENQUIRY';
+    if (!isEnquiry && !formData.student) {
+      showError('Please select a resident student.');
+      return;
+    }
+    if (!isNonEmptyText(formData.visitor_name)) {
+      showError('Please enter the visitor name.');
+      return;
+    }
+    if (!isValidIndianPhone(formData.mobile_number)) {
+      showError('Please enter a valid 10-digit mobile number starting with 6-9.');
+      return;
+    }
+    if (!isNonEmptyText(formData.purpose)) {
+      showError('Please enter the purpose of visit.');
+      return;
+    }
     try {
-      const isEnquiry = checkInTab === 'ENQUIRY';
       const st = students.find((s: any) => String(s.id) === String(formData.student));
       const studentId = isEnquiry ? undefined : Number(formData.student);
       const targetHostelId = modalHostelId ? Number(modalHostelId) : ((st as any)?.hostel_id || (st as any)?.hostel || (st as any)?.room_detail?.hostel_id || 1);
