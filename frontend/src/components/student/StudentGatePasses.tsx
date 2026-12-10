@@ -349,7 +349,7 @@ export const StudentGatePasses: React.FC = () => {
               {selectedQRPass.actual_exit_time && (
                 <div className="flex items-start justify-between gap-3 pt-1 border-t border-slate-200 text-emerald-800 font-medium">
                   <span className="shrink-0">Exit Scanned:</span>
-                  <span className="text-right">{new Date(selectedQRPass.actual_exit_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                  <span className="text-right">{new Date(selectedQRPass.actual_exit_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
                 </div>
               )}
             </div>

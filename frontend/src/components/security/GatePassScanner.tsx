@@ -650,7 +650,7 @@ export const GatePassScanner: React.FC = () => {
                   <div>
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Gate Exit Time</span>
                     <span className="font-mono text-slate-700">
-                      {pass.actual_exit_time ? new Date(pass.actual_exit_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Pending Exit'}
+                      {pass.actual_exit_time ? new Date(pass.actual_exit_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : 'Pending Exit'}
                     </span>
                   </div>
                   <div className="col-span-2 pt-1 border-t border-slate-50">
@@ -719,10 +719,10 @@ export const GatePassScanner: React.FC = () => {
                       {String(pass.pass_type).replace(/_/g, ' ')}
                     </td>
                     <td className="py-3.5 text-xs text-slate-600 font-mono">
-                      {pass.actual_exit_time ? new Date(pass.actual_exit_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Pending Exit'}
+                      {pass.actual_exit_time ? new Date(pass.actual_exit_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : 'Pending Exit'}
                     </td>
                     <td className="py-3.5 text-xs font-semibold text-rose-700 font-mono">
-                      {pass.expected_return_time || '09:30 PM'} ({pass.expected_return_date})
+                      {formatTime12(pass.expected_return_time) || '09:30 PM'} ({pass.expected_return_date})
                     </td>
                     <td className="py-3.5">
                       <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
@@ -821,14 +821,14 @@ export const GatePassScanner: React.FC = () => {
               <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Gate Exit Stamped</span>
                 <div className="text-xs font-mono font-bold text-slate-800">
-                  {viewModalPass.actual_exit_time ? new Date(viewModalPass.actual_exit_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Not Exited Yet'}
+                  {viewModalPass.actual_exit_time ? new Date(viewModalPass.actual_exit_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : 'Not Exited Yet'}
                 </div>
               </div>
 
               <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Gate Entry Stamped</span>
                 <div className="text-xs font-mono font-bold text-slate-800">
-                  {viewModalPass.actual_entry_time ? new Date(viewModalPass.actual_entry_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Not Checked In Yet'}
+                  {viewModalPass.actual_entry_time ? new Date(viewModalPass.actual_entry_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : 'Not Checked In Yet'}
                 </div>
               </div>
             </div>

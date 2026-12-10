@@ -350,7 +350,7 @@ export const VisitorLogsManagement: React.FC = () => {
                       <span className="block text-[10px] font-semibold text-slate-400 uppercase">Relation & Time</span>
                       <strong className="text-slate-800 block truncate mt-0.5">{log.relation || 'Guest'}</strong>
                       <span className="text-[10px] font-mono text-slate-500 block truncate">
-                        {log.entry_time || log.check_in_time ? new Date(log.entry_time || log.check_in_time || '').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'N/A'}
+                        {log.entry_time || log.check_in_time ? new Date(log.entry_time || log.check_in_time || '').toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : 'N/A'}
                       </span>
                     </div>
                   </div>
@@ -370,7 +370,7 @@ export const VisitorLogsManagement: React.FC = () => {
                       </button>
                     ) : (
                       <span className="text-xs text-slate-400">
-                        Out at {log.exit_time || log.check_out_time ? new Date(log.exit_time || log.check_out_time || '').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Logged'}
+                        Out at {log.exit_time || log.check_out_time ? new Date(log.exit_time || log.check_out_time || '').toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : 'Logged'}
                       </span>
                     )}
                   </div>
@@ -432,7 +432,7 @@ export const VisitorLogsManagement: React.FC = () => {
                           {log.purpose}
                         </td>
                         <td className="py-4 px-4 text-xs font-mono text-slate-500">
-                          {log.entry_time || log.check_in_time ? new Date(log.entry_time || log.check_in_time || '').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'N/A'}
+                          {log.entry_time || log.check_in_time ? new Date(log.entry_time || log.check_in_time || '').toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : 'N/A'}
                         </td>
                         <td className="py-4 px-4">
                           <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
@@ -454,7 +454,7 @@ export const VisitorLogsManagement: React.FC = () => {
                             </button>
                           ) : (
                             <span className="text-xs text-slate-400">
-                              Out at {log.exit_time || log.check_out_time ? new Date(log.exit_time || log.check_out_time || '').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Logged'}
+                              Out at {log.exit_time || log.check_out_time ? new Date(log.exit_time || log.check_out_time || '').toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : 'Logged'}
                             </span>
                           )}
                         </td>

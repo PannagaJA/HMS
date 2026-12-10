@@ -495,7 +495,7 @@ export const StudentIssues: React.FC = () => {
                                   </div>
                                   <span className="text-[10px] text-slate-400 font-mono flex-shrink-0 flex items-center gap-1">
                                     <Clock className="w-2.5 h-2.5" />
-                                    {new Date(up.created_at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
+                                    {new Date(up.created_at).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short', hour12: true })}
                                   </span>
                                 </div>
                               </div>

@@ -368,7 +368,7 @@ export const WardenVisitorLogs: React.FC = () => {
                   </div>
                   <div className="flex items-center justify-between text-slate-600">
                     <span className="text-slate-400 font-medium">Check-In:</span>
-                    <span>{checkInTime ? new Date(checkInTime).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : 'N/A'}</span>
+                    <span>{checkInTime ? new Date(checkInTime).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short', hour12: true }) : 'N/A'}</span>
                   </div>
                 </div>
 
@@ -382,7 +382,7 @@ export const WardenVisitorLogs: React.FC = () => {
                     </button>
                   ) : (
                     <span className="text-[11px] text-slate-400 font-medium">
-                      Left at {checkOutTime ? new Date(checkOutTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'N/A'}
+                      Left at {checkOutTime ? new Date(checkOutTime).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : 'N/A'}
                     </span>
                   )}
                 </div>
@@ -448,7 +448,7 @@ export const WardenVisitorLogs: React.FC = () => {
                         "{log.purpose}"
                       </td>
                       <td className="px-5 py-3.5 text-slate-500">
-                        {checkInTime ? new Date(checkInTime).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : 'N/A'}
+                        {checkInTime ? new Date(checkInTime).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short', hour12: true }) : 'N/A'}
                       </td>
                       <td className="px-5 py-3.5">
                         <span
@@ -472,7 +472,7 @@ export const WardenVisitorLogs: React.FC = () => {
                           </button>
                         ) : (
                           <span className="text-[10px] text-slate-400 font-medium">
-                            Left at {checkOutTime ? new Date(checkOutTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'N/A'}
+                            Left at {checkOutTime ? new Date(checkOutTime).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : 'N/A'}
                           </span>
                         )}
                       </td>
