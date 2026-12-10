@@ -1005,11 +1005,21 @@ export const StudentManagement: React.FC = () => {
           </button>
 
           <button
-            onClick={() => {
+            onClick={async () => {
               setBulkFile(null);
               setParsedRows([]);
               setBulkHostelId(selectedHostelFilter && selectedHostelFilter !== 'ALL' ? selectedHostelFilter : '');
               setShowBulkModal(true);
+              try {
+                const latestHostels = user?.role === 'WARDEN'
+                  ? await wardenService.getAssignedHostels(user?.id)
+                  : await adminService.getHostelsList();
+                if (latestHostels && latestHostels.length > 0) {
+                  setHostels(latestHostels);
+                }
+              } catch (e) {
+                console.warn('Failed to refresh hostels for bulk import:', e);
+              }
             }}
             className="w-full sm:w-auto px-3.5 py-2.5 rounded-full bg-emerald-50 border border-emerald-200 text-[#0B1437] text-xs font-semibold hover:bg-emerald-100 transition-all shadow-sm flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer shrink-0"
           >
@@ -1814,14 +1824,14 @@ export const StudentManagement: React.FC = () => {
                 <label className="block text-xs font-bold text-slate-800">
                   Target Hostel Block <span className="text-rose-500">*</span>
                 </label>
-                <Select value={bulkHostelId} onValueChange={setBulkHostelId}>
+                <Select value={bulkHostelId || undefined} onValueChange={setBulkHostelId}>
                   <SelectTrigger className="w-full bg-white rounded-xl border-slate-200 text-xs font-semibold">
-                    <SelectValue placeholder="Select Hostel Block for Imported Students" />
+                    <SelectValue placeholder={hostels.length === 0 ? 'No hostels configured in Hostel & Block Management' : 'Select Hostel Block for Imported Students'} />
                   </SelectTrigger>
                   <SelectContent>
                     {hostels.map((h) => (
                       <SelectItem key={h.id} value={String(h.id)}>
-                        {h.name} ({h.gender === 'M' ? 'Boys' : h.gender === 'F' ? 'Girls' : 'Co-Ed'})
+                        {h.name} ({h.gender === 'M' ? 'Boys' : h.gender === 'F' ? 'Girls' : 'Co-Ed'} · {h.floor_count ?? 1} Floors)
                       </SelectItem>
                     ))}
                   </SelectContent>
