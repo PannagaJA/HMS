@@ -14,6 +14,7 @@ import { HostelManagement } from './components/admin/HostelManagement';
 import { RoomManagement } from './components/admin/RoomManagement';
 import { StudentManagement } from './components/admin/StudentManagement';
 import { StaffManagement } from './components/admin/StaffManagement';
+import { UserManagement } from './components/admin/UserManagement';
 import { MenuManagement } from './components/admin/MenuManagement';
 import { IssueTracking } from './components/admin/IssueTracking';
 import { VisitorLogsManagement } from './components/admin/VisitorLogsManagement';
@@ -58,6 +59,7 @@ function App() {
               <Route path="/admin/rooms" element={<RoomManagement />} />
               <Route path="/admin/students" element={<StudentManagement />} />
               <Route path="/admin/staff" element={<StaffManagement />} />
+              <Route path="/admin/users" element={<UserManagement />} />
               <Route path="/admin/menu" element={<MenuManagement />} />
               <Route path="/admin/issues" element={<IssueTracking />} />
               <Route path="/admin/gatepass" element={<WardenGatePassManagement />} />
@@ -70,6 +72,7 @@ function App() {
             <Route element={<ProtectedRoute allowedRoles={['WARDEN']} />}>
               <Route path="/warden/dashboard" element={<WardenDashboard />} />
               <Route path="/warden/residents" element={<StudentManagement />} />
+              <Route path="/warden/users" element={<UserManagement />} />
               <Route path="/warden/rooms" element={<RoomManagement />} />
               <Route path="/warden/menu" element={<MenuManagement />} />
               <Route path="/warden/passes" element={<WardenGatePassManagement />} />

@@ -35,20 +35,9 @@ export const Pagination: React.FC<PaginationProps> = ({
   const startIndex = totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const endIndex = Math.min(currentPage * pageSize, totalItems);
 
-  // Generate visible page numbers with smart ellipsis for desktop & tablet
+  // Show only the current page number so it updates dynamically on Previous/Next
   const getPageNumbers = () => {
-    if (totalPages <= 5) {
-      return Array.from({ length: totalPages }, (_, i) => i + 1);
-    }
-
-    const pages = new Set<number>();
-    pages.add(1);
-    pages.add(totalPages);
-    pages.add(currentPage);
-    if (currentPage > 1) pages.add(currentPage - 1);
-    if (currentPage < totalPages) pages.add(currentPage + 1);
-
-    return Array.from(pages).sort((a, b) => a - b);
+    return [currentPage];
   };
 
   const pageNumbers = getPageNumbers();
@@ -112,7 +101,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         {/* Center Page Numbers for Mobile (compact pill when > 4 pages) and Desktop */}
         <div className="flex items-center gap-1">
           {/* Mobile compact badge if many pages */}
-          {totalPages > 4 ? (
+          {totalPages > 3 ? (
             <>
               <div className="sm:hidden px-3 py-1.5 bg-slate-100 rounded-xl text-xs font-bold text-slate-700 min-h-[36px] flex items-center justify-center">
                 <span>{currentPage} / {totalPages}</span>

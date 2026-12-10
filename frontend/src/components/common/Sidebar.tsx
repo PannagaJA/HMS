@@ -6,6 +6,7 @@ import {
   BedDouble,
   Users,
   UserCheck,
+  ShieldCheck,
   UtensilsCrossed,
   Wrench,
   Ticket,
@@ -33,6 +34,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
     { path: '/admin/rooms', name: 'Rooms & Beds', icon: BedDouble },
     { path: '/admin/students', name: 'Resident Directory', icon: Users },
     { path: '/admin/staff', name: 'Staff Management', icon: UserCheck },
+    { path: '/admin/users', name: 'User Management', icon: ShieldCheck },
     { path: '/admin/menu', name: 'Mess & Menu', icon: UtensilsCrossed },
     { path: '/admin/issues', name: 'Issue Board', icon: Wrench },
     { path: '/admin/gatepass', name: 'Gate Passes', icon: Ticket },
@@ -45,6 +47,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
   const wardenNavItems = [
     { path: '/warden/dashboard', name: 'Warden Dashboard', icon: LayoutDashboard },
     { path: '/warden/residents', name: 'Residents & Allotments', icon: Users },
+    { path: '/warden/users', name: 'User Management', icon: ShieldCheck },
     { path: '/warden/rooms', name: 'Room Allotments & Beds', icon: BedDouble },
     { path: '/warden/menu', name: 'Mess & Dining Menu', icon: UtensilsCrossed },
     { path: '/warden/passes', name: 'Gate Pass Review', icon: Ticket },

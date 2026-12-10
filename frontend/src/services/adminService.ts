@@ -1737,5 +1737,106 @@ export const adminService = {
     const { error } = await supabase.from('security_staff').delete().eq('id', id);
     if (error) throw error;
     return { success: true };
+  },
+
+  // =========================================================================
+  // USER MANAGEMENT (Stalight-style Org User Directory)
+  // =========================================================================
+
+  async getUsers() {
+    const orgId = getActiveOrgId();
+    let query = supabase
+      .from('profiles')
+      .select('id, email, role, first_name, last_name, phone, is_active, org_id, created_at, updated_at')
+      .order('first_name', { ascending: true });
+
+    if (orgId) {
+      query = query.eq('org_id', orgId);
+    }
+
+    const { data, error } = await query;
+    if (error) throw error;
+    return data || [];
+  },
+
+  async enrollUser(payload: {
+    first_name: string;
+    last_name?: string;
+    email: string;
+    phone?: string;
+    role: 'ADMIN' | 'WARDEN' | 'SECURITY' | 'STUDENT';
+  }) {
+    const fullName = `${payload.first_name.trim()} ${(payload.last_name || '').trim()}`.trim();
+    const { data, error } = await supabase.functions.invoke('enroll-staff', {
+      body: {
+        name: fullName,
+        email: payload.email.trim().toLowerCase(),
+        phone: (payload.phone || '').trim(),
+        role: payload.role.toUpperCase(),
+      },
+    });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    return data;
+  },
+
+  async updateUserProfile(
+    userId: string,
+    payload: {
+      first_name?: string;
+      last_name?: string;
+      phone?: string;
+      role?: 'ADMIN' | 'WARDEN' | 'SECURITY' | 'STUDENT';
+      is_active?: boolean;
+    }
+  ) {
+    const orgId = getActiveOrgId();
+    const updateData: Record<string, any> = {
+      updated_at: new Date().toISOString(),
+    };
+    if (payload.first_name !== undefined) updateData.first_name = payload.first_name.trim();
+    if (payload.last_name !== undefined) updateData.last_name = payload.last_name.trim();
+    if (payload.phone !== undefined) updateData.phone = payload.phone.trim();
+    if (payload.role !== undefined) updateData.role = payload.role.toUpperCase();
+    if (payload.is_active !== undefined) updateData.is_active = payload.is_active;
+
+    let query = supabase.from('profiles').update(updateData).eq('id', userId);
+    if (orgId) query = query.eq('org_id', orgId);
+
+    const { data, error } = await query.select().maybeSingle();
+    if (error) throw error;
+    return data;
+  },
+
+  async bulkUserAction(userIds: string[], action: 'activate' | 'deactivate' | 'delete') {
+    if (!userIds || userIds.length === 0) return { success: true, count: 0 };
+    const orgId = getActiveOrgId();
+
+    if (action === 'delete') {
+      let query = supabase.from('profiles').delete().in('id', userIds);
+      if (orgId) query = query.eq('org_id', orgId);
+      const { error } = await query;
+      if (error) throw error;
+      return { success: true, count: userIds.length };
+    }
+
+    const isActive = action === 'activate';
+    let query = supabase
+      .from('profiles')
+      .update({ is_active: isActive, updated_at: new Date().toISOString() })
+      .in('id', userIds);
+    if (orgId) query = query.eq('org_id', orgId);
+    const { error } = await query;
+    if (error) throw error;
+    return { success: true, count: userIds.length };
+  },
+
+  async sendUserPasswordReset(email: string) {
+    const { data, error } = await supabase.functions.invoke('reset-password', {
+      body: { action: 'request_otp', email: email.trim().toLowerCase() },
+    });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    return data;
   }
 };
