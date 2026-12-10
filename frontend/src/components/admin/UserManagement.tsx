@@ -92,6 +92,21 @@ export const UserManagement: React.FC = () => {
   const [editActive, setEditActive] = useState(true);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
+  // Full Student Profile Fields (for STUDENT users)
+  const [loadingStudentRecord, setLoadingStudentRecord] = useState(false);
+  const [editStudentId, setEditStudentId] = useState<number | null>(null);
+  const [editStudentName, setEditStudentName] = useState('');
+  const [editEnrollmentNo, setEditEnrollmentNo] = useState('');
+  const [editStudentEmail, setEditStudentEmail] = useState('');
+  const [editGender, setEditGender] = useState<'M' | 'F'>('M');
+  const [editFatherName, setEditFatherName] = useState('');
+  const [editGuardianPhone, setEditGuardianPhone] = useState('');
+  const [editEmergencyContact, setEditEmergencyContact] = useState('');
+  const [editCourse, setEditCourse] = useState('');
+  const [editSemester, setEditSemester] = useState('');
+  const [editBatch, setEditBatch] = useState('');
+  const [editAllotmentInfo, setEditAllotmentInfo] = useState('');
+
   useEffect(() => {
     fetchUsers();
   }, []);
@@ -183,13 +198,55 @@ export const UserManagement: React.FC = () => {
     }
   };
 
-  const handleOpenEdit = (target: ManagedUser) => {
+  const handleOpenEdit = async (target: ManagedUser) => {
     setEditingUser(target);
     setEditFirstName(target.first_name || '');
     setEditLastName(target.last_name || '');
     setEditPhone(target.phone || '');
     setEditRole(target.role);
     setEditActive(target.is_active !== false);
+
+    // Reset student fields
+    setEditStudentId(null);
+    setEditStudentName(`${target.first_name || ''} ${target.last_name || ''}`.trim());
+    setEditEnrollmentNo('');
+    setEditStudentEmail(target.email || '');
+    setEditGender('M');
+    setEditFatherName('');
+    setEditGuardianPhone('');
+    setEditEmergencyContact('');
+    setEditCourse('');
+    setEditSemester('');
+    setEditBatch('');
+    setEditAllotmentInfo('');
+
+    if (target.role === 'STUDENT') {
+      setLoadingStudentRecord(true);
+      try {
+        const stu = await adminService.getStudentRecordForProfile(target.id, target.email, target.phone);
+        if (stu) {
+          setEditStudentId(stu.id);
+          setEditStudentName(stu.student_name || '');
+          setEditEnrollmentNo(stu.enrollment_no || '');
+          setEditStudentEmail(stu.email || target.email || '');
+          setEditGender(stu.gender === 'F' ? 'F' : 'M');
+          if (!target.phone && stu.phone) setEditPhone(stu.phone);
+          setEditFatherName(stu.father_name || '');
+          setEditGuardianPhone(stu.guardian_phone || '');
+          setEditEmergencyContact(stu.emergency_contact || '');
+          setEditCourse(stu.course || '');
+          setEditSemester(stu.semester || '');
+          setEditBatch(stu.batch || '');
+          setEditAllotmentInfo(
+            stu.room_allotted
+              ? `${stu.hostel_name || 'Hostel'} · Room ${stu.room_no || 'N/A'} · Bed ${stu.bed_number || '1'}`
+              : 'Unallotted'
+          );
+        }
+      } finally {
+        setLoadingStudentRecord(false);
+      }
+    }
   };
 
   const handleEditSubmit = async (e: React.FormEvent) => {
@@ -208,6 +265,23 @@ export const UserManagement: React.FC = () => {
         ...(isAdmin ? { role: editRole } : {}),
         is_active: editingUser.id === currentUser?.id ? true : editActive,
       });
+
+      if (editingUser.role === 'STUDENT' && editStudentId) {
+        await adminService.updateStudent(editStudentId, {
+          student_name: (editStudentName || `${editFirstName} ${editLastName}`).trim(),
+          enrollment_no: editEnrollmentNo.trim().toUpperCase(),
+          email: editStudentEmail.trim() || editingUser.email,
+          gender: editGender,
+          phone: editPhone.trim(),
+          father_name: editFatherName.trim(),
+          guardian_phone: editGuardianPhone.trim(),
+          emergency_contact: editEmergencyContact.trim(),
+          course: editCourse.trim(),
+          semester: editSemester.trim(),
+          batch: editBatch.trim(),
+        });
+      }
+
       showSuccess('User updated successfully.');
       setEditingUser(null);
       await fetchUsers();
@@ -721,9 +795,9 @@ export const UserManagement: React.FC = () => {
 
       {/* Edit User Modal */}
       {editingUser && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-md rounded-3xl p-6 border border-slate-200 shadow-2xl">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <div className={`bg-white w-full ${editingUser.role === 'STUDENT' ? 'max-w-2xl' : 'max-w-md'} rounded-3xl p-6 border border-slate-200 shadow-2xl my-8 max-h-[90vh] flex flex-col`}>
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 shrink-0">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">Edit User Profile</h3>
                 <p className="text-xs text-slate-500">{editingUser.email}</p>
@@ -736,7 +810,7 @@ export const UserManagement: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleEditSubmit} className="pt-4 space-y-4">
+            <form onSubmit={handleEditSubmit} className="pt-4 space-y-4 overflow-y-auto flex-1 pr-1">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -792,6 +866,129 @@ export const UserManagement: React.FC = () => {
                   </Select>
                 </div>
               </div>
+
+              {editingUser.role === 'STUDENT' && (
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                      Student Institutional Profile (Admin Editable)
+                    </h4>
+                    {editAllotmentInfo && (
+                      <span className="w-fit whitespace-nowrap shrink-0 text-[11px] font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200">
+                        {editAllotmentInfo}
+                      </span>
+                    )}
+                  </div>
+
+                  {loadingStudentRecord ? (
+                    <div className="py-4 text-center text-xs text-slate-400">Loading student profile details...</div>
+                  ) : !editStudentId ? (
+                    <div className="py-2 text-xs text-amber-700">
+                      No linked student directory record found for this account yet.
+                    </div>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">Student Full Name</label>
+                          <input
+                            type="text"
+                            value={editStudentName}
+                            onChange={(e) => setEditStudentName(e.target.value)}
+                            className="w-full bg-white px-3 py-2 rounded-xl text-xs border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0B1437]/20"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">USN / Enrollment No</label>
+                          <input
+                            type="text"
+                            value={editEnrollmentNo}
+                            onChange={(e) => setEditEnrollmentNo(e.target.value)}
+                            className="w-full bg-white px-3 py-2 rounded-xl text-xs font-mono border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0B1437]/20"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">Gender</label>
+                          <Select value={editGender} onValueChange={(v) => setEditGender(v as 'M' | 'F')}>
+                            <SelectTrigger className="w-full bg-white rounded-xl border-slate-200 text-xs">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="M">Male</SelectItem>
+                              <SelectItem value="F">Female</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">Course / Branch</label>
+                          <input
+                            type="text"
+                            value={editCourse}
+                            onChange={(e) => setEditCourse(e.target.value)}
+                            placeholder="e.g. B.E CSE"
+                            className="w-full bg-white px-3 py-2 rounded-xl text-xs border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0B1437]/20"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">Semester</label>
+                          <input
+                            type="text"
+                            value={editSemester}
+                            onChange={(e) => setEditSemester(e.target.value)}
+                            placeholder="e.g. 6"
+                            className="w-full bg-white px-3 py-2 rounded-xl text-xs border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0B1437]/20"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">Batch</label>
+                          <input
+                            type="text"
+                            value={editBatch}
+                            onChange={(e) => setEditBatch(e.target.value)}
+                            placeholder="e.g. 2022-2026"
+                            className="w-full bg-white px-3 py-2 rounded-xl text-xs border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0B1437]/20"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">Father / Guardian Name</label>
+                          <input
+                            type="text"
+                            value={editFatherName}
+                            onChange={(e) => setEditFatherName(e.target.value)}
+                            className="w-full bg-white px-3 py-2 rounded-xl text-xs border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0B1437]/20"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">Guardian Phone</label>
+                          <input
+                            type="tel"
+                            maxLength={10}
+                            value={editGuardianPhone}
+                            onChange={(e) => setEditGuardianPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                            className="w-full bg-white px-3 py-2 rounded-xl text-xs font-mono border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0B1437]/20"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">Emergency Contact</label>
+                          <input
+                            type="tel"
+                            maxLength={10}
+                            value={editEmergencyContact}
+                            onChange={(e) => setEditEmergencyContact(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                            className="w-full bg-white px-3 py-2 rounded-xl text-xs font-mono border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0B1437]/20"
+                          />
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
 
               {editingUser.id !== currentUser?.id && (
                 <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer pt-1">

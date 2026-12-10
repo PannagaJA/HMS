@@ -1838,5 +1838,46 @@ export const adminService = {
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
     return data;
+  },
+
+  async getStudentRecordForProfile(profileId: string, email: string, phone?: string) {
+    const orgId = getActiveOrgId();
+    const selectClause =
+      '*, allocations:room_allocations(id, is_active, bed:beds(id, bed_number, room:hostel_rooms(id, no, floor, hostel:hostels(id, name))))';
+
+    const cleanEmail = (email || '').trim();
+    const emailPrefix = cleanEmail.includes('@') ? cleanEmail.split('@')[0].trim() : '';
+    const cleanPhone = (phone || '').trim();
+
+    const orFilters = [`profile_id.eq.${profileId}`];
+    if (cleanEmail) orFilters.push(`email.ilike.${cleanEmail}`);
+    if (emailPrefix) orFilters.push(`enrollment_no.ilike.${emailPrefix}`);
+    if (cleanPhone) orFilters.push(`phone.eq.${cleanPhone}`);
+
+    let query = supabase
+      .from('students')
+      .select(selectClause)
+      .or(orFilters.join(','));
+    if (orgId) query = query.eq('org_id', orgId);
+
+    const { data, error } = await query.limit(1).maybeSingle();
+    if (error) {
+      console.warn('getStudentRecordForProfile warning:', error.message);
+      return null;
+    }
+    if (!data) return null;
+
+    const activeAlloc = (data.allocations || []).find((a: any) => a.is_active === true);
+    const bed = activeAlloc ? (Array.isArray(activeAlloc.bed) ? activeAlloc.bed[0] : activeAlloc.bed) : null;
+    const room = bed ? (Array.isArray(bed.room) ? bed.room[0] : bed.room) : null;
+    const hostel = room ? (Array.isArray(room.hostel) ? room.hostel[0] : room.hostel) : null;
+
+    return {
+      ...data,
+      room_allotted: !!activeAlloc,
+      hostel_name: hostel?.name || '',
+      room_no: room?.no || '',
+      bed_number: bed?.bed_number || null,
+    };
   }
 };
