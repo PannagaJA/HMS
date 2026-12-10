@@ -42,6 +42,7 @@ export const WardenDashboard: React.FC = () => {
   const [selectedHostelId, setSelectedHostelId] = useState<number | null>(null);
   const [selectedFloor, setSelectedFloor] = useState<string>('all');
   const [selectedRoom, setSelectedRoom] = useState<any | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [isLoadingRoomDetails, setIsLoadingRoomDetails] = useState(false);
 
   const currentHostel = stats?.managed_hostels?.find((h) => h.id === selectedHostelId);
@@ -75,6 +76,8 @@ export const WardenDashboard: React.FC = () => {
       }
     } catch (err) {
       console.error('Failed to load warden dashboard', err);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -216,7 +219,11 @@ export const WardenDashboard: React.FC = () => {
           </div>
         </div>
 
-        {!selectedHostelId || !stats?.managed_hostels?.length ? (
+        {isLoading ? (
+          <div className="bg-slate-50/70 p-10 rounded-3xl border border-dashed border-slate-200 text-center text-xs text-slate-400">
+            Loading hostel dashboard...
+          </div>
+        ) : !selectedHostelId || !stats?.managed_hostels?.length ? (
           <div className="bg-slate-50/70 p-10 rounded-3xl border border-dashed border-slate-200 text-center space-y-2.5">
             <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-900 flex items-center justify-center mx-auto border border-amber-200">
               <DoorClosed className="w-5 h-5 text-amber-700" />

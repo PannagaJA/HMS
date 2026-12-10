@@ -31,7 +31,8 @@ export const WardenGatePassManagement: React.FC = () => {
   const [actionModalPass, setActionModalPass] = useState<GatePassRequest | null>(null);
   const [actionType, setActionType] = useState<'approve' | 'reject'>('approve');
   const [actionNote, setActionNote] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadingHostels, setLoadingHostels] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -69,6 +70,8 @@ export const WardenGatePassManagement: React.FC = () => {
       });
     } catch (err) {
       console.error('Failed to load hostels for gate passes', err);
+    } finally {
+      setLoadingHostels(false);
     }
   };
 
@@ -262,7 +265,7 @@ export const WardenGatePassManagement: React.FC = () => {
         </div>
       </div>
 
-      {loading ? (
+      {loading || loadingHostels ? (
         <div className="flex items-center justify-center min-h-[300px] bg-white rounded-3xl border border-slate-200/80">
           <div className="w-8 h-8 rounded-full border-4 border-[#0B1437] border-t-transparent animate-spin" />
         </div>

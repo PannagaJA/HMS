@@ -28,6 +28,7 @@ export const WardenVisitorLogs: React.FC = () => {
   const { user } = useAuth();
   const { showSuccess, showError, confirm } = useNotification();
   const [logs, setLogs] = useState<VisitorLog[]>([]);
+  const [loading, setLoading] = useState(true);
   const [students, setStudents] = useState<HostelStudent[]>([]);
   const [isLoadingStudents, setIsLoadingStudents] = useState(false);
   const [hostels, setHostels] = useState<Hostel[]>([]);
@@ -85,6 +86,8 @@ export const WardenVisitorLogs: React.FC = () => {
       setLogs(res.data);
     } catch (err) {
       console.error('Failed to load visitor logs', err);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -292,7 +295,11 @@ export const WardenVisitorLogs: React.FC = () => {
 
       {/* Mobile View: Cards Grid (< md) */}
       <div className="block md:hidden space-y-3">
-        {paginatedLogs.length === 0 ? (
+        {loading ? (
+          <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center text-slate-400 text-xs">
+            Loading visitor logs...
+          </div>
+        ) : paginatedLogs.length === 0 ? (
           <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center text-slate-400 text-xs">
             No visitor logs recorded yet.
           </div>
@@ -378,7 +385,13 @@ export const WardenVisitorLogs: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {paginatedLogs.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="px-5 py-10 text-center text-slate-400">
+                    Loading visitor logs...
+                  </td>
+                </tr>
+              ) : paginatedLogs.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-10 text-center text-slate-400">
                     No visitor logs recorded yet.

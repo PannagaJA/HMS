@@ -17,8 +17,10 @@ export const RoomManagement: React.FC = () => {
   const { user } = useAuth();
   const { showSuccess, showError, showWarning, confirm } = useNotification();
   const [hostels, setHostels] = useState<Hostel[]>([]);
+  const [loadingHostels, setLoadingHostels] = useState(true);
   const [selectedHostelId, setSelectedHostelId] = useState<string>('');
   const [rooms, setRooms] = useState<HostelRoom[]>([]);
+  const [loadingRooms, setLoadingRooms] = useState(false);
   const [selectedFloor, setSelectedFloor] = useState<string>('');
   const [showBulkModal, setShowBulkModal] = useState(false);
   const [showSingleRoomModal, setShowSingleRoomModal] = useState(false);
@@ -67,6 +69,7 @@ export const RoomManagement: React.FC = () => {
   }, [selectedHostelId]);
 
   const fetchHostels = async () => {
+    setLoadingHostels(true);
     try {
       let list: Hostel[] = [];
       if (user?.role === 'WARDEN') {
@@ -78,15 +81,20 @@ export const RoomManagement: React.FC = () => {
       setHostels(list);
     } catch (err) {
       console.error('Failed to load hostels', err);
+    } finally {
+      setLoadingHostels(false);
     }
   };
 
   const fetchRooms = async (hostelId: string) => {
+    setLoadingRooms(true);
     try {
       const res = await apiClient.get<HostelRoom[]>(`/hms/rooms/?hostel=${hostelId}`);
       setRooms(res.data);
     } catch (err) {
       console.error('Failed to load rooms', err);
+    } finally {
+      setLoadingRooms(false);
     }
   };
 
@@ -429,7 +437,11 @@ export const RoomManagement: React.FC = () => {
         </div>
       </div>
 
-      {hostels.length === 0 ? (
+      {loadingHostels ? (
+        <div className="bg-white p-14 rounded-3xl border border-slate-200/80 shadow-sm text-center text-slate-400 text-xs">
+          Loading hostel blocks...
+        </div>
+      ) : hostels.length === 0 ? (
         <div className="bg-white p-14 rounded-3xl border border-slate-200/80 shadow-sm text-center space-y-4 animate-in fade-in">
           <div className="w-16 h-16 rounded-3xl bg-blue-100 text-teal-950 flex items-center justify-center mx-auto shadow-inner">
             <Building2 className="w-8 h-8 text-[#0B1437]" />
@@ -468,6 +480,10 @@ export const RoomManagement: React.FC = () => {
               Please choose a floor (or "All Floors") from the floor dropdown to view the room cards and bed slots.
             </p>
           </div>
+        </div>
+      ) : loadingRooms ? (
+        <div className="bg-white p-12 rounded-3xl border border-slate-200/80 shadow-sm text-center text-slate-400 text-xs">
+          Loading rooms...
         </div>
       ) : filteredRooms.length === 0 ? (
         <div className="bg-white p-12 rounded-3xl border border-slate-200/80 shadow-sm text-center space-y-4 animate-in fade-in">

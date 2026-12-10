@@ -15,6 +15,7 @@ import {
 export const HostelManagement: React.FC = () => {
   const { showSuccess, showError, confirm } = useNotification();
   const [hostels, setHostels] = useState<Hostel[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [wardens, setWardens] = useState<HostelWarden[]>([]);
   const [caretakers, setCaretakers] = useState<HostelCaretaker[]>([]);
   const [showModal, setShowModal] = useState(false);
@@ -55,6 +56,8 @@ export const HostelManagement: React.FC = () => {
       setHostels(hostelsData || []);
     } catch (err) {
       console.error('Failed to load hostel data', err);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -225,7 +228,11 @@ export const HostelManagement: React.FC = () => {
         </button>
       </div>
 
-      {hostels.length === 0 ? (
+      {isLoading ? (
+        <div className="bg-white p-14 rounded-3xl border border-slate-200/80 shadow-sm text-center text-slate-400 text-xs">
+          Loading hostel blocks...
+        </div>
+      ) : hostels.length === 0 ? (
         <div className="bg-white p-14 rounded-3xl border border-slate-200/80 shadow-sm text-center space-y-4 animate-in fade-in">
           <div className="w-16 h-16 rounded-3xl bg-blue-100 text-teal-950 flex items-center justify-center mx-auto shadow-inner">
             <Building2 className="w-8 h-8 text-[#0B1437]" />

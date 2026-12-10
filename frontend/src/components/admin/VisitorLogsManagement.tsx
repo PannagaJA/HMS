@@ -23,6 +23,7 @@ export const VisitorLogsManagement: React.FC = () => {
   const [selectedHostelId, setSelectedHostelId] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'CHECKED_IN' | 'CHECKED_OUT'>('ALL');
+  const [isLoading, setIsLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -72,6 +73,8 @@ export const VisitorLogsManagement: React.FC = () => {
       setLogs(logsRes.data || []);
     } catch (err) {
       console.error('Failed to load visitor logs:', err);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -290,7 +293,11 @@ export const VisitorLogsManagement: React.FC = () => {
         <>
           {/* Mobile Card View (< 768px) */}
           <div className="grid grid-cols-1 gap-4 md:hidden">
-            {paginatedLogs.length === 0 ? (
+            {isLoading ? (
+              <div className="bg-white p-10 rounded-3xl border border-slate-200 text-center text-slate-400 text-sm">
+                Loading visitor logs...
+              </div>
+            ) : paginatedLogs.length === 0 ? (
               <div className="bg-white p-10 rounded-3xl border border-slate-200 text-center text-slate-400 text-sm">
                 {selectedHostelId === 'ENQUIRY'
                   ? 'No general campus enquiry records found.'
@@ -370,7 +377,13 @@ export const VisitorLogsManagement: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-sm">
-                  {paginatedLogs.length === 0 ? (
+                  {isLoading ? (
+                    <tr>
+                      <td colSpan={7} className="py-10 text-center text-slate-400">
+                        Loading visitor logs...
+                      </td>
+                    </tr>
+                  ) : paginatedLogs.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="py-10 text-center text-slate-400">
                         {selectedHostelId === 'ENQUIRY'

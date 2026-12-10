@@ -18,6 +18,7 @@ import { Pagination } from '../common/Pagination';
 export const StudentIssues: React.FC = () => {
   const { showSuccess, showError } = useNotification();
   const [issues, setIssues] = useState<IssueTicket[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [showRaiseModal, setShowRaiseModal] = useState(false);
@@ -56,6 +57,8 @@ export const StudentIssues: React.FC = () => {
       setIssues(res.data || []);
     } catch (err) {
       console.error('Failed to load issues', err);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -139,7 +142,11 @@ export const StudentIssues: React.FC = () => {
 
       {/* Mobile Card View (< 768px) */}
       <div className="grid grid-cols-1 gap-4 md:hidden">
-        {issues.length === 0 ? (
+        {isLoading ? (
+          <div className="bg-white p-10 rounded-3xl border border-slate-200 text-center text-slate-400 text-xs">
+            Loading your reported issues...
+          </div>
+        ) : issues.length === 0 ? (
           <div className="bg-white p-10 rounded-3xl border border-slate-200 text-center text-slate-400 text-xs italic">
             No issues recorded for your room. Everything is operating normally.
           </div>
@@ -228,7 +235,13 @@ export const StudentIssues: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
-              {issues.length === 0 ? (
+              {isLoading ? (
+                <tr>
+                  <td colSpan={7} className="py-12 text-center text-slate-400 text-xs">
+                    Loading your reported issues...
+                  </td>
+                </tr>
+              ) : issues.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-slate-400 italic">
                     No issues recorded for your room. Everything is operating normally.

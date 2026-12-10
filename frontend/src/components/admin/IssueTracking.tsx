@@ -19,6 +19,7 @@ import { formatFloorRoom } from '../../utils/formatters';
 export const IssueTracking: React.FC = () => {
   const { showSuccess, showError } = useNotification();
   const [issues, setIssues] = useState<HostelIssue[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [hostels, setHostels] = useState<Hostel[]>([]);
   const [selectedHostelId, setSelectedHostelId] = useState<string>('ALL');
   const [activeFilter, setActiveFilter] = useState<string>('ALL');
@@ -67,6 +68,8 @@ export const IssueTracking: React.FC = () => {
       setIssues(allIssues);
     } catch (err) {
       console.error('Failed to load issues', err);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -255,7 +258,11 @@ export const IssueTracking: React.FC = () => {
         <>
           {/* Mobile Card View (< 768px) */}
           <div className="grid grid-cols-1 gap-4 md:hidden">
-            {paginatedIssues.length === 0 ? (
+            {isLoading ? (
+              <div className="bg-white p-10 rounded-3xl border border-slate-200 text-center text-slate-400 text-sm">
+                Loading maintenance tickets...
+              </div>
+            ) : paginatedIssues.length === 0 ? (
               <div className="bg-white p-10 rounded-3xl border border-slate-200 text-center text-slate-400 text-sm">
                 No maintenance tickets found for this filter.
               </div>
@@ -365,7 +372,13 @@ export const IssueTracking: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-sm">
-                  {paginatedIssues.length === 0 ? (
+                  {isLoading ? (
+                    <tr>
+                      <td colSpan={6} className="py-12 text-center text-slate-400">
+                        Loading maintenance tickets...
+                      </td>
+                    </tr>
+                  ) : paginatedIssues.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="py-12 text-center text-slate-400">
                         No maintenance tickets found for this filter.

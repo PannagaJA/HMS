@@ -31,6 +31,7 @@ export const GatePassScanner: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
+  const [loadingRecords, setLoadingRecords] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
 
   // Movement Ledger Records
@@ -87,6 +88,8 @@ export const GatePassScanner: React.FC = () => {
       setRecentCompletedPasses(completed);
     } catch (err) {
       console.error('Failed to load gate pass records', err);
+    } finally {
+      setLoadingRecords(false);
     }
   };
 
@@ -603,7 +606,11 @@ export const GatePassScanner: React.FC = () => {
 
         {/* Mobile Cards View */}
         <div className="block md:hidden space-y-3">
-          {filteredRecords.length === 0 ? (
+          {loadingRecords ? (
+            <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-100 text-slate-400 text-xs">
+              Loading gate pass records...
+            </div>
+          ) : filteredRecords.length === 0 ? (
             <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-100 text-slate-400 text-xs italic">
               {activeTab === 'outside' 
                 ? 'No students currently outside campus. All residents are accounted for.' 
@@ -677,7 +684,13 @@ export const GatePassScanner: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
-              {filteredRecords.length === 0 ? (
+              {loadingRecords ? (
+                <tr>
+                  <td colSpan={6} className="py-10 text-center text-slate-400 text-xs">
+                    Loading gate pass records...
+                  </td>
+                </tr>
+              ) : filteredRecords.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-10 text-center text-slate-400 text-xs italic">
                     {activeTab === 'outside' 

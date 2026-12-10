@@ -32,7 +32,7 @@ export const StudentGatePasses: React.FC = () => {
   const [returnDate, setReturnDate] = useState('');
   const [returnTime, setReturnTime] = useState('');
 
-  const { data: passes = [] } = useQuery<GatePassRequest[]>({
+  const { data: passes = [], isLoading } = useQuery<GatePassRequest[]>({
     queryKey: ['myGatePasses'],
     queryFn: async () => {
       const res = await apiClient.get<GatePassRequest[]>('/security/gate-passes/my_passes/');
@@ -89,7 +89,11 @@ export const StudentGatePasses: React.FC = () => {
       <div className="bg-white p-5 sm:p-7 rounded-3xl border border-slate-200/80 shadow-sm space-y-6">
         {/* Mobile View: Cards */}
         <div className="block md:hidden space-y-3.5">
-          {passes.length === 0 ? (
+          {isLoading ? (
+            <div className="py-10 px-4 text-center text-slate-400 text-xs bg-slate-50/60 rounded-2xl border border-dashed border-slate-200">
+              Loading gate passes...
+            </div>
+          ) : passes.length === 0 ? (
             <div className="py-10 px-4 text-center text-slate-400 text-xs italic bg-slate-50/60 rounded-2xl border border-dashed border-slate-200">
               No gate passes applied yet. Click "Apply New Pass" above to create one.
             </div>
@@ -176,7 +180,13 @@ export const StudentGatePasses: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
-              {passes.length === 0 ? (
+              {isLoading ? (
+                <tr>
+                  <td colSpan={6} className="py-12 text-center text-slate-400 text-xs">
+                    Loading gate passes...
+                  </td>
+                </tr>
+              ) : passes.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-slate-400 text-xs italic">
                     No gate passes applied yet. Click "Apply New Pass" above to create one.

@@ -34,6 +34,7 @@ export const StudentManagement: React.FC = () => {
   const { user } = useAuth();
   const { showSuccess, showError, confirm } = useNotification();
   const [students, setStudents] = useState<HostelStudent[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [hostels, setHostels] = useState<Hostel[]>([]);
   const [rooms, setRooms] = useState<HostelRoom[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -130,6 +131,8 @@ export const StudentManagement: React.FC = () => {
       setHostels(hList);
     } catch (err) {
       console.error('Failed to fetch data', err);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -1098,7 +1101,11 @@ export const StudentManagement: React.FC = () => {
         <div className="bg-white rounded-3xl border border-slate-200/80 overflow-hidden shadow-sm">
           {/* Mobile View: Cards */}
           <div className="block md:hidden divide-y divide-slate-100">
-            {paginatedStudents.length === 0 ? (
+            {isLoading ? (
+              <div className="text-center py-12 text-slate-400 text-sm">
+                Loading resident students...
+              </div>
+            ) : paginatedStudents.length === 0 ? (
               <div className="text-center py-12 text-slate-400 text-sm">
                 No resident students match your criteria.
               </div>
@@ -1244,7 +1251,13 @@ export const StudentManagement: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {paginatedStudents.length === 0 ? (
+              {isLoading ? (
+                <tr>
+                  <td colSpan={isDeleteMode ? 8 : 7} className="text-center py-12 text-slate-400">
+                    Loading resident students...
+                  </td>
+                </tr>
+              ) : paginatedStudents.length === 0 ? (
                 <tr>
                   <td colSpan={isDeleteMode ? 8 : 7} className="text-center py-12 text-slate-400">
                     No resident students match your criteria.

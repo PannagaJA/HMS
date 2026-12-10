@@ -24,7 +24,7 @@ export const StudentDashboard: React.FC = () => {
   const { user } = useAuth();
   const [showQRModal, setShowQRModal] = useState(false);
 
-  const { data: profileData } = useQuery<{ profile: HostelStudent; roommates: HostelStudent[] }>({
+  const { data: profileData, isLoading: isProfileLoading } = useQuery<{ profile: HostelStudent; roommates: HostelStudent[] }>({
     queryKey: ['studentProfile'],
     queryFn: async () => {
       const res = await apiClient.get<{ profile: HostelStudent; roommates: HostelStudent[] }>('/student/students/my_profile/');
@@ -35,7 +35,7 @@ export const StudentDashboard: React.FC = () => {
     refetchOnWindowFocus: true,
   });
 
-  const { data: passes = [] } = useQuery<GatePassRequest[]>({
+  const { data: passes = [], isLoading: isPassesLoading } = useQuery<GatePassRequest[]>({
     queryKey: ['myGatePasses'],
     queryFn: async () => {
       const res = await apiClient.get<GatePassRequest[]>('/security/gate-passes/my_passes/');
@@ -44,7 +44,7 @@ export const StudentDashboard: React.FC = () => {
     staleTime: 1000 * 60 * 2,
   });
 
-  const { data: issues = [] } = useQuery<IssueTicket[]>({
+  const { data: issues = [], isLoading: isIssuesLoading } = useQuery<IssueTicket[]>({
     queryKey: ['myIssues'],
     queryFn: async () => {
       const res = await apiClient.get<IssueTicket[]>('/student/issues/');
@@ -81,7 +81,11 @@ export const StudentDashboard: React.FC = () => {
             Hi, {displayName}!
           </h1>
           <p className="text-xs sm:text-sm text-emerald-100/70 mt-1">
-            {student?.hostel_name ? `${student.hostel_name} · ${formatFloorRoom(student.floor ?? student.room_detail?.floor, student.room_detail?.no || student.room_no)} (Bed #${student.bed_number || 'N/A'})` : (student?.room_allotted ? 'Room Allotted' : 'No Room Allotment Active')}
+            {isProfileLoading && !student
+              ? 'Loading room details...'
+              : student?.hostel_name
+              ? `${student.hostel_name} · ${formatFloorRoom(student.floor ?? student.room_detail?.floor, student.room_detail?.no || student.room_no)} (Bed #${student.bed_number || 'N/A'})`
+              : (student?.room_allotted ? 'Room Allotted' : 'No Room Allotment Active')}
           </p>
         </div>
 
@@ -119,7 +123,16 @@ export const StudentDashboard: React.FC = () => {
               <span className="text-xs font-bold uppercase tracking-wider opacity-75">Allotted Room</span>
               <BedDouble className="w-5 h-5 opacity-80" />
             </div>
-            {student?.room_allotted && (student.room_detail?.no || student.room_no) ? (
+            {isProfileLoading && !student ? (
+              <>
+                <div className="text-xl font-bold mb-1 text-slate-600 animate-pulse">
+                  Loading...
+                </div>
+                <div className="text-xs opacity-70 mb-4">
+                  Checking room allotment...
+                </div>
+              </>
+            ) : student?.room_allotted && (student.room_detail?.no || student.room_no) ? (
               <>
                 <div className="text-2xl sm:text-3xl font-bold mb-1">
                   {formatFloorRoom(student.floor ?? student.room_detail?.floor, student.room_detail?.no || student.room_no)}
@@ -141,7 +154,9 @@ export const StudentDashboard: React.FC = () => {
           </div>
           <div className="pt-3 border-t border-emerald-900/10 text-xs flex items-center justify-between">
             <span className="opacity-80">Room Status:</span>
-            <span className="font-bold">{student?.room_allotted ? 'Active Allotment' : 'Pending Allotment'}</span>
+            <span className="font-bold">
+              {isProfileLoading && !student ? 'Checking...' : student?.room_allotted ? 'Active Allotment' : 'Pending Allotment'}
+            </span>
           </div>
         </div>
 
@@ -152,7 +167,12 @@ export const StudentDashboard: React.FC = () => {
               <span className="text-xs font-bold uppercase tracking-wider opacity-75">Active Gate Pass</span>
               <Ticket className="w-5 h-5 opacity-80" />
             </div>
-            {activeApprovedPass ? (
+            {isPassesLoading ? (
+              <div>
+                <div className="text-lg font-bold mb-1 animate-pulse">Loading...</div>
+                <div className="text-xs opacity-75">Checking gate pass status...</div>
+              </div>
+            ) : activeApprovedPass ? (
               <div>
                 <div className="flex items-center justify-between">
                   <div className="text-xl font-bold mb-1">Pass Approved</div>
@@ -198,7 +218,7 @@ export const StudentDashboard: React.FC = () => {
               <Wrench className="w-5 h-5 opacity-80 group-hover:scale-110 transition-transform" />
             </div>
             <div className="text-2xl font-bold mb-1">
-              {openIssuesCount} Open Tickets
+              {isIssuesLoading ? '...' : `${openIssuesCount} Open Tickets`}
             </div>
             <div className="text-xs opacity-80 mb-4">
               Report plumbing, electrical, internet, or room cleanliness tickets.
@@ -278,15 +298,25 @@ export const StudentDashboard: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-5">
           <div>
             <h3 className="text-base font-bold text-slate-900">Roommates & Shared Quarters</h3>
-            <p className="text-xs text-slate-400">{student?.room_detail?.no || student?.room_no ? `Co-residents allotted in ${formatFloorRoom(student.floor ?? student.room_detail?.floor, student.room_detail?.no || student.room_no)}` : 'No room allotted yet'}</p>
+            <p className="text-xs text-slate-400">
+              {isProfileLoading && !student
+                ? 'Loading room details...'
+                : student?.room_detail?.no || student?.room_no
+                ? `Co-residents allotted in ${formatFloorRoom(student.floor ?? student.room_detail?.floor, student.room_detail?.no || student.room_no)}`
+                : 'No room allotted yet'}
+            </p>
           </div>
           <span className="w-fit px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">
-            {profileData?.roommates?.length || 0} Roommates
+            {isProfileLoading && !profileData ? '...' : `${profileData?.roommates?.length || 0} Roommates`}
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
-          {profileData?.roommates?.length ? (
+          {isProfileLoading && !profileData ? (
+            <div className="col-span-1 sm:col-span-2 md:col-span-3 text-center py-6 px-4 bg-slate-50/60 rounded-2xl border border-dashed border-slate-200 text-slate-400 text-xs animate-pulse">
+              Loading roommates...
+            </div>
+          ) : profileData?.roommates?.length ? (
             profileData.roommates.map((roommate, idx) => (
               <div key={idx} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3">
                 <div className="w-10 h-10 rounded-full bg-[#0B1437] text-white flex items-center justify-center font-bold text-sm shrink-0">

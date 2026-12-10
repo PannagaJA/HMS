@@ -9,6 +9,7 @@ export const StaffManagement: React.FC = () => {
   const [wardens, setWardens] = useState<HostelWarden[]>([]);
   const [caretakers, setCaretakers] = useState<HostelCaretaker[]>([]);
   const [securityStaff, setSecurityStaff] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'wardens' | 'caretakers' | 'security'>('wardens');
   const [showModal, setShowModal] = useState(false);
   const [editingStaffId, setEditingStaffId] = useState<number | string | null>(null);
@@ -36,6 +37,8 @@ export const StaffManagement: React.FC = () => {
       setSecurityStaff(sRes || []);
     } catch (err) {
       console.error('Failed to load staff list', err);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -202,7 +205,11 @@ export const StaffManagement: React.FC = () => {
         </button>
       </div>
 
-      {((activeTab === 'wardens' ? wardens : activeTab === 'caretakers' ? caretakers : securityStaff).length === 0) ? (
+      {isLoading ? (
+        <div className="bg-white p-14 rounded-3xl border border-slate-200/80 shadow-sm text-center text-slate-400 text-xs">
+          Loading staff directory...
+        </div>
+      ) : ((activeTab === 'wardens' ? wardens : activeTab === 'caretakers' ? caretakers : securityStaff).length === 0) ? (
         <div className="bg-white p-14 rounded-3xl border border-slate-200/80 shadow-sm text-center space-y-4 animate-in fade-in">
           <div className="w-16 h-16 rounded-3xl bg-blue-100 text-teal-950 flex items-center justify-center mx-auto shadow-inner">
             <Plus className="w-8 h-8 text-[#0B1437]" />

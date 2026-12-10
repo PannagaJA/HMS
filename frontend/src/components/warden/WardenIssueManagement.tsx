@@ -29,7 +29,7 @@ export const WardenIssueManagement: React.FC = () => {
   const [selectedImageModal, setSelectedImageModal] = useState<string | null>(null);
   const [updateStatus, setUpdateStatus] = useState<string>('in_progress');
   const [updateNote, setUpdateNote] = useState<string>('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
