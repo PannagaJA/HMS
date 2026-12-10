@@ -15,6 +15,7 @@ import {
   Check,
   UserCheck,
   UserX,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { adminService } from '../../services/adminService';
 import { useAuth } from '../../context/AuthContext';
@@ -73,7 +74,9 @@ export const UserManagement: React.FC = () => {
   // Filters & Pagination
   const [roleFilter, setRoleFilter] = useState<'ALL' | UserRole>('ALL');
   const [courseFilter, setCourseFilter] = useState<string>('ALL');
+  const [batchFilter, setBatchFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
+  const [showFilterModal, setShowFilterModal] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearch = useDebounce(searchTerm, 250);
   const [currentPage, setCurrentPage] = useState(1);
@@ -151,12 +154,25 @@ export const UserManagement: React.FC = () => {
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [scopedUsers]);
 
+  const availableBatches = useMemo(() => {
+    const set = new Set<string>();
+    scopedUsers.forEach((u) => {
+      if (u.role === 'STUDENT' && u.batch) {
+        set.add(u.batch.trim());
+      }
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [scopedUsers]);
+
   const filteredUsers = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
     return scopedUsers.filter((u) => {
       if (roleFilter !== 'ALL' && u.role !== roleFilter) return false;
       if (roleFilter === 'STUDENT' && courseFilter !== 'ALL') {
         if ((u.course || '').trim() !== courseFilter) return false;
+      }
+      if (roleFilter === 'STUDENT' && batchFilter !== 'ALL') {
+        if ((u.batch || '').trim() !== batchFilter) return false;
       }
       const isAct = u.is_active !== false;
       if (statusFilter === 'ACTIVE' && !isAct) return false;
@@ -166,18 +182,19 @@ export const UserManagement: React.FC = () => {
         const email = (u.email || '').toLowerCase();
         const phone = (u.phone || '').toLowerCase();
         const course = (u.course || '').toLowerCase();
+        const batch = (u.batch || '').toLowerCase();
         const usn = (u.enrollment_no || '').toLowerCase();
-        if (!fullName.includes(q) && !email.includes(q) && !phone.includes(q) && !course.includes(q) && !usn.includes(q)) {
+        if (!fullName.includes(q) && !email.includes(q) && !phone.includes(q) && !course.includes(q) && !batch.includes(q) && !usn.includes(q)) {
           return false;
         }
       }
       return true;
     });
-  }, [scopedUsers, roleFilter, courseFilter, statusFilter, debouncedSearch]);
+  }, [scopedUsers, roleFilter, courseFilter, batchFilter, statusFilter, debouncedSearch]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [roleFilter, courseFilter, statusFilter, debouncedSearch]);
+  }, [roleFilter, courseFilter, batchFilter, statusFilter, debouncedSearch]);
 
   const paginatedUsers = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
@@ -361,7 +378,7 @@ export const UserManagement: React.FC = () => {
       showError('No user records available to export.');
       return;
     }
-    const headers = ['Sl. No', 'First Name', 'Last Name', 'Email', 'Role', 'Phone', 'Status', 'Created At'];
+    const headers = ['Sl. No', 'First Name', 'Last Name', 'Email', 'Role', 'USN', 'Course', 'Semester', 'Batch', 'Phone', 'Status', 'Created At'];
     const escapeCsv = (val: any) => `"${String(val ?? '').replace(/"/g, '""')}"`;
     const rows = filteredUsers.map((u, idx) =>
       [
@@ -370,6 +387,10 @@ export const UserManagement: React.FC = () => {
         escapeCsv(u.last_name || ''),
         escapeCsv(u.email || ''),
         escapeCsv(ROLE_LABELS[u.role] || u.role),
+        escapeCsv(u.enrollment_no || ''),
+        escapeCsv(u.course || ''),
+        escapeCsv(u.semester || ''),
+        escapeCsv(u.batch || ''),
         escapeCsv(u.phone || ''),
         escapeCsv(u.is_active !== false ? 'Active' : 'Inactive'),
         escapeCsv(u.created_at ? new Date(u.created_at).toLocaleDateString() : ''),
@@ -472,62 +493,31 @@ export const UserManagement: React.FC = () => {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="w-40">
-            <Select
-              value={roleFilter}
-              onValueChange={(val) => {
-                const nextRole = val as 'ALL' | UserRole;
-                setRoleFilter(nextRole);
-                if (nextRole !== 'STUDENT') {
-                  setCourseFilter('ALL');
-                }
-              }}
-            >
-              <SelectTrigger className="h-9 rounded-full bg-slate-50 border-slate-200 text-xs font-semibold">
-                <SelectValue placeholder="All Roles" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">All Roles</SelectItem>
-                {allowedRoleOptions.map((r) => (
-                  <SelectItem key={r} value={r}>
-                    {ROLE_LABELS[r]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {roleFilter === 'STUDENT' && (
-            <div className="w-48">
-              <Select value={courseFilter} onValueChange={setCourseFilter}>
-                <SelectTrigger className="h-9 rounded-full bg-slate-50 border-slate-200 text-xs font-semibold">
-                  <SelectValue placeholder="All Courses" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">All Courses</SelectItem>
-                  {availableCourses.map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {c}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          <div className="w-36">
-            <Select value={statusFilter} onValueChange={(val) => setStatusFilter(val as 'ALL' | 'ACTIVE' | 'INACTIVE')}>
-              <SelectTrigger className="h-9 rounded-full bg-slate-50 border-slate-200 text-xs font-semibold">
-                <SelectValue placeholder="All Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">All Status</SelectItem>
-                <SelectItem value="ACTIVE">Active</SelectItem>
-                <SelectItem value="INACTIVE">Inactive</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowFilterModal(true)}
+            className={`px-4 py-2 rounded-full text-xs font-semibold border transition-all flex items-center gap-2 cursor-pointer ${
+              roleFilter !== 'ALL' || courseFilter !== 'ALL' || batchFilter !== 'ALL' || statusFilter !== 'ALL'
+                ? 'bg-[#0B1437] text-white border-[#0B1437] shadow-xs'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>Filter</span>
+            {(() => {
+              const activeCount =
+                (roleFilter !== 'ALL' ? 1 : 0) +
+                (roleFilter === 'STUDENT' && courseFilter !== 'ALL' ? 1 : 0) +
+                (roleFilter === 'STUDENT' && batchFilter !== 'ALL' ? 1 : 0) +
+                (statusFilter !== 'ALL' ? 1 : 0);
+              return activeCount > 0 ? (
+                <span className="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px] font-bold">
+                  {activeCount}
+                </span>
+              ) : null;
+            })()}
+          </button>
         </div>
       </div>
 
@@ -554,6 +544,11 @@ export const UserManagement: React.FC = () => {
                       <div className="min-w-0">
                         <div className="font-bold text-slate-900 text-sm truncate">{fullName}</div>
                         <div className="text-[11px] text-slate-500 truncate">{u.email}</div>
+                        {u.role === 'STUDENT' && (u.course || u.semester || u.batch) && (
+                          <div className="text-[11px] font-medium text-teal-800 truncate mt-0.5">
+                            {[u.enrollment_no, u.course, u.semester ? `Sem ${u.semester}` : null, u.batch].filter(Boolean).join(' · ')}
+                          </div>
+                        )}
                       </div>
                     </div>
                     <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${ROLE_BADGE_STYLES[u.role] || 'bg-slate-100 text-slate-700 border-slate-200'}`}>
@@ -648,6 +643,11 @@ export const UserManagement: React.FC = () => {
                               <Mail className="w-3 h-3 text-slate-400" />
                               <span>{u.email}</span>
                             </div>
+                            {u.role === 'STUDENT' && (u.course || u.semester || u.batch) && (
+                              <div className="text-[11px] font-medium text-teal-800 mt-0.5">
+                                {[u.enrollment_no, u.course, u.semester ? `Sem ${u.semester}` : null, u.batch].filter(Boolean).join(' · ')}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -727,6 +727,130 @@ export const UserManagement: React.FC = () => {
           itemName="users"
           variant="card"
         />
+      )}
+
+      {/* Filter Modal Popup */}
+      {showFilterModal && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-sm rounded-3xl p-6 border border-slate-200 shadow-2xl space-y-5">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal className="w-4 h-4 text-[#0B1437]" />
+                <h3 className="text-base font-bold text-slate-900">Filter Users</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowFilterModal(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Role</label>
+                <Select
+                  value={roleFilter}
+                  onValueChange={(val) => {
+                    const nextRole = val as 'ALL' | UserRole;
+                    setRoleFilter(nextRole);
+                    if (nextRole !== 'STUDENT') {
+                      setCourseFilter('ALL');
+                      setBatchFilter('ALL');
+                    }
+                  }}
+                >
+                  <SelectTrigger className="w-full bg-slate-50 rounded-xl border-slate-200 text-xs font-semibold">
+                    <SelectValue placeholder="All Roles" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">All Roles</SelectItem>
+                    {allowedRoleOptions.map((r) => (
+                      <SelectItem key={r} value={r}>
+                        {ROLE_LABELS[r]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {roleFilter === 'STUDENT' && (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Course</label>
+                    <Select value={courseFilter} onValueChange={setCourseFilter}>
+                      <SelectTrigger className="w-full bg-slate-50 rounded-xl border-slate-200 text-xs font-semibold">
+                        <SelectValue placeholder="All Courses" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ALL">All Courses</SelectItem>
+                        {availableCourses.map((c) => (
+                          <SelectItem key={c} value={c}>
+                            {c}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Batch</label>
+                    <Select value={batchFilter} onValueChange={setBatchFilter}>
+                      <SelectTrigger className="w-full bg-slate-50 rounded-xl border-slate-200 text-xs font-semibold">
+                        <SelectValue placeholder="All Batches" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ALL">All Batches</SelectItem>
+                        {availableBatches.map((b) => (
+                          <SelectItem key={b} value={b}>
+                            {b}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Status</label>
+                <Select value={statusFilter} onValueChange={(val) => setStatusFilter(val as 'ALL' | 'ACTIVE' | 'INACTIVE')}>
+                  <SelectTrigger className="w-full bg-slate-50 rounded-xl border-slate-200 text-xs font-semibold">
+                    <SelectValue placeholder="All Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">All Status</SelectItem>
+                    <SelectItem value="ACTIVE">Active</SelectItem>
+                    <SelectItem value="INACTIVE">Inactive</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2.5 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setRoleFilter('ALL');
+                  setCourseFilter('ALL');
+                  setBatchFilter('ALL');
+                  setStatusFilter('ALL');
+                }}
+                className="px-4 py-2 rounded-full border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowFilterModal(false)}
+                className="px-5 py-2 rounded-full bg-[#0B1437] text-white text-xs font-semibold hover:bg-[#111f54] cursor-pointer"
+              >
+                Apply Filters
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Enroll User Modal */}
