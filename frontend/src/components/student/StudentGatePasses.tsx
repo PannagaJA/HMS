@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from '../ui/select';
 import { formatTime12 } from '../../lib/utils';
-import { isNonEmptyText } from '../../utils/validators';
+import { getEffectiveGatePassStatus, isNonEmptyText } from '../../utils/validators';
 import { Pagination } from '../common/Pagination';
 
 export const StudentGatePasses: React.FC = () => {
@@ -124,7 +124,7 @@ export const StudentGatePasses: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Status</span>
-                    <StatusBadge status={pass.status} />
+                    <StatusBadge status={getEffectiveGatePassStatus(pass)} />
                   </div>
                 </div>
 
@@ -158,23 +158,46 @@ export const StudentGatePasses: React.FC = () => {
                 </div>
 
                 <div className="pt-1">
-                  {pass.status === 'approved' ? (
-                    <button
-                      onClick={() => setSelectedQRPass(pass)}
-                      className="w-full py-2.5 rounded-xl bg-blue-100 text-teal-950 font-bold text-xs hover:bg-teal-200 transition-all border border-teal-300 flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
-                    >
-                      <QrCode className="w-4 h-4 text-teal-900" />
-                      <span>Show Security QR Pass</span>
-                    </button>
-                  ) : pass.status === 'completed' ? (
-                    <div className="py-2 text-[11px] font-semibold text-slate-500 flex items-center justify-center gap-1.5 bg-slate-100 rounded-xl">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Completed Movement
-                    </div>
-                  ) : (
-                    <div className="py-2 text-[11px] text-slate-400 italic text-center bg-slate-100/60 rounded-xl">
-                      Pending Warden Review
-                    </div>
-                  )}
+                  {(() => {
+                    const effectiveStatus = getEffectiveGatePassStatus(pass);
+                    if (effectiveStatus === 'approved') {
+                      return (
+                        <button
+                          onClick={() => setSelectedQRPass(pass)}
+                          className="w-full py-2.5 rounded-xl bg-blue-100 text-teal-950 font-bold text-xs hover:bg-teal-200 transition-all border border-teal-300 flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+                        >
+                          <QrCode className="w-4 h-4 text-teal-900" />
+                          <span>Show Security QR Pass</span>
+                        </button>
+                      );
+                    }
+                    if (effectiveStatus === 'completed') {
+                      return (
+                        <div className="py-2 text-[11px] font-semibold text-slate-500 flex items-center justify-center gap-1.5 bg-slate-100 rounded-xl">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Completed Movement
+                        </div>
+                      );
+                    }
+                    if (effectiveStatus === 'expired') {
+                      return (
+                        <div className="py-2 text-[11px] text-rose-500 font-semibold text-center bg-rose-50/70 rounded-xl border border-rose-100">
+                          QR Expired
+                        </div>
+                      );
+                    }
+                    if (effectiveStatus === 'rejected') {
+                      return (
+                        <div className="py-2 text-[11px] text-rose-500 italic text-center bg-rose-50/50 rounded-xl">
+                          Pass Rejected
+                        </div>
+                      );
+                    }
+                    return (
+                      <div className="py-2 text-[11px] text-slate-400 italic text-center bg-slate-100/60 rounded-xl">
+                        Pending Warden Review
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
             ))
@@ -223,24 +246,37 @@ export const StudentGatePasses: React.FC = () => {
                       "{pass.reason || pass.purpose || 'Personal'}"
                     </td>
                     <td className="py-4">
-                      <StatusBadge status={pass.status} />
+                      <StatusBadge status={getEffectiveGatePassStatus(pass)} />
                     </td>
                     <td className="py-4 text-right pr-2">
-                      {pass.status === 'approved' ? (
-                        <button
-                          onClick={() => setSelectedQRPass(pass)}
-                          className="px-4 py-1.5 rounded-full bg-blue-100 text-teal-950 font-bold text-xs hover:bg-teal-200 transition-all border border-teal-300 flex items-center gap-1.5 ml-auto cursor-pointer shadow-xs"
-                        >
-                          <QrCode className="w-3.5 h-3.5 text-teal-900" />
-                          <span>Show QR</span>
-                        </button>
-                      ) : pass.status === 'completed' ? (
-                        <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1 justify-end">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Completed
-                        </span>
-                      ) : (
-                        <span className="text-[11px] text-slate-400 italic">Pending Approval</span>
-                      )}
+                      {(() => {
+                        const effectiveStatus = getEffectiveGatePassStatus(pass);
+                        if (effectiveStatus === 'approved') {
+                          return (
+                            <button
+                              onClick={() => setSelectedQRPass(pass)}
+                              className="px-4 py-1.5 rounded-full bg-blue-100 text-teal-950 font-bold text-xs hover:bg-teal-200 transition-all border border-teal-300 flex items-center gap-1.5 ml-auto cursor-pointer shadow-xs"
+                            >
+                              <QrCode className="w-3.5 h-3.5 text-teal-900" />
+                              <span>Show QR</span>
+                            </button>
+                          );
+                        }
+                        if (effectiveStatus === 'completed') {
+                          return (
+                            <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1 justify-end">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Completed
+                            </span>
+                          );
+                        }
+                        if (effectiveStatus === 'expired') {
+                          return <span className="text-[11px] font-semibold text-rose-500">QR Expired</span>;
+                        }
+                        if (effectiveStatus === 'rejected') {
+                          return <span className="text-[11px] text-rose-500 italic">Rejected</span>;
+                        }
+                        return <span className="text-[11px] text-slate-400 italic">Pending Approval</span>;
+                      })()}
                     </td>
                   </tr>
                 ))

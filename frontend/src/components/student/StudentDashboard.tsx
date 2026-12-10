@@ -18,6 +18,7 @@ import type { HostelStudent, GatePassRequest, IssueTicket } from '../../types';
 import { apiClient } from '../../api/apiClient';
 import { formatTime12 } from '../../lib/utils';
 import { formatFloorRoom } from '../../utils/formatters';
+import { isGatePassExpired } from '../../utils/validators';
 
 export const StudentDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -63,7 +64,7 @@ export const StudentDashboard: React.FC = () => {
     : null;
   const displayName = student?.student_name || authName || (!isUsnFormat(user?.first_name) ? user?.first_name : null) || 'Resident Student';
 
-  const activeApprovedPass = passes.find((p) => p.status === 'approved');
+  const activeApprovedPass = passes.find((p) => p.status === 'approved' && !isGatePassExpired(p));
   const pendingPassesCount = passes.filter((p) => p.status === 'pending').length;
   const openIssuesCount = issues.filter((i) => i.status !== 'completed' && i.status !== 'resolved').length;
 
