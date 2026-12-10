@@ -363,6 +363,11 @@ export const WardenGatePassManagement: React.FC = () => {
                         <p className="text-xs text-slate-400">
                           {pass.enrollment_no} · {pass.hostel_name || 'Block'} · {formatFloorRoom(pass.floor, pass.room_no || '101')}
                         </p>
+                        {(pass.course || pass.semester || pass.batch) && (
+                          <p className="text-[11px] font-medium text-teal-800 mt-0.5">
+                            {[pass.course, pass.semester ? `Sem ${pass.semester}` : null, pass.batch].filter(Boolean).join(' · ')}
+                          </p>
+                        )}
                       </div>
                     </div>
                     <StatusBadge status={pass.status} />
@@ -449,6 +454,11 @@ export const WardenGatePassManagement: React.FC = () => {
                             <div className="min-w-0">
                               <div className="font-bold text-slate-900 truncate">{pass.student_name}</div>
                               <div className="text-[11px] font-mono text-slate-400 truncate">{pass.enrollment_no}</div>
+                              {(pass.course || pass.semester || pass.batch) && (
+                                <div className="text-[10px] font-medium text-teal-800 truncate">
+                                  {[pass.course, pass.semester ? `Sem ${pass.semester}` : null, pass.batch].filter(Boolean).join(' · ')}
+                                </div>
+                              )}
                             </div>
                           </div>
                         </td>

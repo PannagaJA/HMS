@@ -747,7 +747,7 @@ export const apiClient = {
 
     // Bulk Student Import
     if (endpoint.includes('/hms/students/bulk/')) {
-      const data = await adminService.bulkCreateStudents(body?.students || body || []);
+      const data = await adminService.bulkCreateStudents(body?.students || body || [], body?.hostel_id);
       return { data: data as T };
     }
 

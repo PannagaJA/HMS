@@ -87,6 +87,11 @@ export const StudentDashboard: React.FC = () => {
               ? `${student.hostel_name} · ${formatFloorRoom(student.floor ?? student.room_detail?.floor, student.room_detail?.no || student.room_no)} (Bed #${student.bed_number || 'N/A'})`
               : (student?.room_allotted ? 'Room Allotted' : 'No Room Allotment Active')}
           </p>
+          {(student?.course || student?.semester || student?.batch) && (
+            <p className="text-xs text-emerald-200/80 font-medium mt-1">
+              {[student.course, student.semester ? `Sem ${student.semester}` : null, student.batch].filter(Boolean).join(' · ')}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -325,6 +330,11 @@ export const StudentDashboard: React.FC = () => {
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <p className="text-sm font-bold text-slate-800 truncate">{roommate.student_name}</p>
                   <p className="text-xs text-slate-400 truncate">Bed #{roommate.bed_number || 'N/A'} · {roommate.enrollment_no}</p>
+                  {(roommate.course || roommate.semester || roommate.batch) && (
+                    <p className="text-[11px] font-medium text-teal-800 truncate">
+                      {[roommate.course, roommate.semester ? `Sem ${roommate.semester}` : null, roommate.batch].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
                   {roommate.phone ? (
                     <div className="flex items-center gap-1.5 text-xs text-teal-900 font-semibold pt-0.5">
                       <Phone className="w-3 h-3 text-teal-700 shrink-0" />

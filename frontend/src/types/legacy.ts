@@ -39,6 +39,10 @@ export interface HostelStudent {
   enrollment_no: string;
   email?: string;
   father_name?: string;
+  course?: string;
+  semester?: string;
+  batch?: string;
+  hostel_id?: number;
   gender: 'M' | 'F';
   phone?: string;
   guardian_phone?: string;
@@ -71,6 +75,9 @@ export interface GatePassRequest {
   status: string;
   student_name: string;
   enrollment_no: string;
+  course?: string;
+  semester?: string;
+  batch?: string;
   hostel_name: string;
   floor?: number | string;
   room_no?: string;
@@ -100,6 +107,9 @@ export interface IssueTicket {
   room_no?: string;
   student_name: string;
   enrollment_no: string;
+  course?: string;
+  semester?: string;
+  batch?: string;
   updates?: any[];
   priority?: string;
   created_at: string;

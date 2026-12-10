@@ -737,8 +737,8 @@ export const adminService = {
         emergency_contact: s.emergency_contact || '',
         status: s.status || 'ACTIVE',
         room_allotted: isAllotted,
-        hostel: isAllotted ? (hostel?.id || null) : null,
-        hostel_id: isAllotted ? (hostel?.id || null) : null,
+        hostel: isAllotted ? (hostel?.id || s.hostel_id || null) : (s.hostel_id || null),
+        hostel_id: isAllotted ? (hostel?.id || s.hostel_id || null) : (s.hostel_id || null),
         hostel_name: isAllotted ? (hostel?.name || '') : '',
         room_id: isAllotted ? (room?.id || null) : null,
         room_no: isAllotted ? (room?.no || '') : '',
@@ -756,6 +756,9 @@ export const adminService = {
       // Filter by hostelId if specified
       if (targetHostelStr) {
         if (isAllotted && String(formattedItem.hostel_id) !== targetHostelStr) {
+          continue;
+        }
+        if (!isAllotted && formattedItem.hostel_id && String(formattedItem.hostel_id) !== targetHostelStr) {
           continue;
         }
       }
@@ -792,6 +795,10 @@ export const adminService = {
     father_name?: string;
     guardian_phone?: string;
     emergency_contact?: string;
+    course?: string;
+    semester?: string;
+    batch?: string;
+    hostel_id?: number | string | null;
   }) {
     const updateData: any = {};
     if (payload.student_name !== undefined) updateData.student_name = payload.student_name;
@@ -802,6 +809,10 @@ export const adminService = {
     if (payload.guardian_phone !== undefined) updateData.guardian_phone = payload.guardian_phone;
     if (payload.emergency_contact !== undefined) updateData.emergency_contact = payload.emergency_contact;
     if (payload.email !== undefined) updateData.email = payload.email;
+    if (payload.course !== undefined) updateData.course = payload.course;
+    if (payload.semester !== undefined) updateData.semester = payload.semester;
+    if (payload.batch !== undefined) updateData.batch = payload.batch;
+    if (payload.hostel_id !== undefined) updateData.hostel_id = payload.hostel_id;
 
     let resData: any = null;
     const { data, error } = await supabase
@@ -860,6 +871,10 @@ export const adminService = {
     father_name?: string;
     guardian_phone?: string;
     emergency_contact?: string;
+    course?: string;
+    semester?: string;
+    batch?: string;
+    hostel_id?: number | string | null;
     room_id?: number | string;
     bed_number?: number | string;
   }) {
@@ -895,6 +910,10 @@ export const adminService = {
         father_name: payload.father_name || '',
         guardian_phone: payload.guardian_phone || '',
         emergency_contact: payload.emergency_contact || '',
+        ...(payload.course ? { course: payload.course.trim() } : {}),
+        ...(payload.semester ? { semester: String(payload.semester).trim() } : {}),
+        ...(payload.batch ? { batch: payload.batch.trim() } : {}),
+        ...(payload.hostel_id ? { hostel_id: Number(payload.hostel_id) } : {}),
         profile_id: profileId,
         no_dues: true,
         status: 'ACTIVE',
@@ -959,12 +978,18 @@ export const adminService = {
     father_name?: string;
     guardian_phone?: string;
     emergency_contact?: string;
-  }>) {
+    course?: string;
+    semester?: string;
+    batch?: string;
+    hostel_id?: number | string | null;
+  }>, defaultHostelId?: number | string | null) {
     if (!students || students.length === 0) return [];
 
     const activeOrgId = getActiveOrgId();
+    const resolvedDefaultHostelId = defaultHostelId ? Number(defaultHostelId) : null;
     const dbPayload = students.map(s => {
       const email = (s.email || '').trim().toLowerCase() || `${s.enrollment_no.toLowerCase().replace(/[^a-z0-9]/g, '')}@student.hms.edu`;
+      const rowHostelId = s.hostel_id ? Number(s.hostel_id) : resolvedDefaultHostelId;
       return {
         student_name: s.student_name.trim(),
         enrollment_no: s.enrollment_no.trim().toUpperCase(),
@@ -974,6 +999,10 @@ export const adminService = {
         father_name: (s.father_name || '').trim(),
         guardian_phone: (s.guardian_phone || '').trim(),
         emergency_contact: (s.emergency_contact || '').trim(),
+        ...(s.course ? { course: s.course.trim() } : {}),
+        ...(s.semester ? { semester: String(s.semester).trim() } : {}),
+        ...(s.batch ? { batch: s.batch.trim() } : {}),
+        ...(rowHostelId ? { hostel_id: rowHostelId } : {}),
         ...(activeOrgId ? { org_id: activeOrgId } : {}),
         no_dues: true,
         status: 'ACTIVE'

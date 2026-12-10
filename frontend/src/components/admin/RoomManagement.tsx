@@ -659,6 +659,11 @@ export const RoomManagement: React.FC = () => {
                         <div>
                           <div className="font-bold text-slate-900 text-sm">{occ.student_name}</div>
                           <div className="text-xs text-slate-400 font-mono">{occ.enrollment_no}</div>
+                          {(occ.course || occ.semester || occ.batch) && (
+                            <div className="text-[11px] font-medium text-teal-800 mt-0.5">
+                              {[occ.course, occ.semester ? `Sem ${occ.semester}` : null, occ.batch].filter(Boolean).join(' · ')}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>

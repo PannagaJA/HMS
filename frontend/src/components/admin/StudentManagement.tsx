@@ -25,6 +25,9 @@ interface ParsedStudentRow {
   father_name?: string;
   guardian_phone?: string;
   emergency_contact?: string;
+  course?: string;
+  semester?: string;
+  batch?: string;
   isValid: boolean;
   isExisting?: boolean;
   errorReason?: string;
@@ -70,6 +73,9 @@ export const StudentManagement: React.FC = () => {
   const [editFatherName, setEditFatherName] = useState('');
   const [editGuardianPhone, setEditGuardianPhone] = useState('');
   const [editEmergencyContact, setEditEmergencyContact] = useState('');
+  const [editCourse, setEditCourse] = useState('');
+  const [editSemester, setEditSemester] = useState('');
+  const [editBatch, setEditBatch] = useState('');
 
   // Single Student Admission Modal State
   const [showAddModal, setShowAddModal] = useState(false);
@@ -82,6 +88,9 @@ export const StudentManagement: React.FC = () => {
   const [addFatherName, setAddFatherName] = useState('');
   const [addGuardianPhone, setAddGuardianPhone] = useState('');
   const [addEmergencyContact, setAddEmergencyContact] = useState('');
+  const [addCourse, setAddCourse] = useState('');
+  const [addSemester, setAddSemester] = useState('');
+  const [addBatch, setAddBatch] = useState('');
   const [addAllotDirectly, setAddAllotDirectly] = useState(false);
   const [addHostelId, setAddHostelId] = useState('');
   const [addFloor, setAddFloor] = useState('');
@@ -91,6 +100,7 @@ export const StudentManagement: React.FC = () => {
 
   // Bulk Import Modal State
   const [showBulkModal, setShowBulkModal] = useState(false);
+  const [bulkHostelId, setBulkHostelId] = useState<string>('');
   const [bulkFile, setBulkFile] = useState<File | null>(null);
   const [parsedRows, setParsedRows] = useState<ParsedStudentRow[]>([]);
   const [isImporting, setIsImporting] = useState(false);
@@ -161,6 +171,9 @@ export const StudentManagement: React.FC = () => {
     setEditFatherName(student.father_name || '');
     setEditGuardianPhone(student.guardian_phone || '');
     setEditEmergencyContact(student.emergency_contact || '');
+    setEditCourse(student.course || '');
+    setEditSemester(student.semester || '');
+    setEditBatch(student.batch || '');
     setShowEditModal(true);
   };
 
@@ -205,7 +218,10 @@ export const StudentManagement: React.FC = () => {
         phone: editPhone.trim(),
         father_name: editFatherName.trim(),
         guardian_phone: editGuardianPhone.trim(),
-        emergency_contact: editEmergencyContact.trim()
+        emergency_contact: editEmergencyContact.trim(),
+        course: editCourse.trim(),
+        semester: editSemester.trim(),
+        batch: editBatch.trim(),
       });
 
       showSuccess(`Resident record for "${editName}" updated successfully.`);
@@ -412,6 +428,9 @@ export const StudentManagement: React.FC = () => {
       'Sl. No',
       'Student Name',
       'USN / Enrollment No',
+      'Course',
+      'Semester',
+      'Batch',
       'Gender',
       'Email',
       'Phone Number',
@@ -443,6 +462,9 @@ export const StudentManagement: React.FC = () => {
         escapeCsvValue(index + 1),
         escapeCsvValue(s.student_name || ''),
         escapeCsvValue(s.enrollment_no || ''),
+        escapeCsvValue(s.course || ''),
+        escapeCsvValue(s.semester || ''),
+        escapeCsvValue(s.batch || ''),
         escapeCsvValue(genderStr),
         escapeCsvValue(s.email || ''),
         escapeCsvValue(s.phone || ''),
@@ -553,6 +575,10 @@ export const StudentManagement: React.FC = () => {
         father_name: addFatherName.trim(),
         guardian_phone: addGuardianPhone.trim(),
         emergency_contact: addEmergencyContact.trim(),
+        course: addCourse.trim() || undefined,
+        semester: addSemester.trim() || undefined,
+        batch: addBatch.trim() || undefined,
+        hostel_id: addAllotDirectly && addHostelId ? Number(addHostelId) : (selectedHostelFilter && selectedHostelFilter !== 'ALL' ? Number(selectedHostelFilter) : undefined),
         room_id: addAllotDirectly && addRoomId ? Number(addRoomId) : undefined,
         bed_number: addAllotDirectly && addRoomId ? addBedNo : undefined
       });
@@ -699,6 +725,34 @@ export const StudentManagement: React.FC = () => {
         rowObj['e-mail'] || 
         (values[2] && values[2].includes('@') ? values[2] : undefined);
 
+      const course = (
+        rowObj['course'] ||
+        rowObj['coursename'] ||
+        rowObj['branch'] ||
+        rowObj['program'] ||
+        rowObj['department'] ||
+        rowObj['dept'] ||
+        values[8] ||
+        ''
+      ).trim();
+
+      const semester = (
+        rowObj['sem'] ||
+        rowObj['semester'] ||
+        rowObj['currentsem'] ||
+        values[9] ||
+        ''
+      ).trim();
+
+      const batch = (
+        rowObj['batch'] ||
+        rowObj['academicyear'] ||
+        rowObj['admissionbatch'] ||
+        rowObj['year'] ||
+        values[10] ||
+        ''
+      ).trim();
+
       let isValid = true;
       let errorReason: string | undefined = undefined;
 
@@ -711,6 +765,15 @@ export const StudentManagement: React.FC = () => {
       } else if (seenBatchUSNs.has(enrollmentNo)) {
         isValid = false;
         errorReason = 'Duplicate USN in CSV batch';
+      } else if (!course) {
+        isValid = false;
+        errorReason = 'Missing Course';
+      } else if (!semester) {
+        isValid = false;
+        errorReason = 'Missing Sem';
+      } else if (!batch) {
+        isValid = false;
+        errorReason = 'Missing Batch';
       }
 
       const isExisting = existingUSNSet.has(enrollmentNo);
@@ -728,6 +791,9 @@ export const StudentManagement: React.FC = () => {
         father_name: fatherName || undefined,
         guardian_phone: guardianPhone || undefined,
         emergency_contact: emergencyContact || undefined,
+        course: course || undefined,
+        semester: semester || undefined,
+        batch: batch || undefined,
         isValid,
         isExisting,
         errorReason
@@ -742,13 +808,13 @@ export const StudentManagement: React.FC = () => {
   };
 
   const handleDownloadSampleCSV = () => {
-    const sampleHeaders = 'student_name,enrollment_no,email,gender,phone,father_name,guardian_phone,emergency_contact\n';
+    const sampleHeaders = 'student_name,enrollment_no,email,gender,phone,father_name,guardian_phone,emergency_contact,course,sem,batch\n';
     const sampleRows = [
-      'Aditya Gowda,1AM22EC007,1am22ec007@amc.edu,M,9123456798,Ramesh Gowda,9123456799,9123456790',
-      'AMC Girl 1,1AM22CV001,amcgirl1@amc.edu,F,7889839939,Reddy,7889839930,7889839931',
-      'AMC Girl 2,1AM22CV002,1am22cv002@amc.edu,F,7676728829,REDDY2,7676728820,7676728821',
-      'AMC student 1,1AM26CS001,1am26cs00333@amc.edu,M,9392929200,mahesh,9392929201,9392929202',
-      'AMC student 2,1AM22CS002,1am22cs002@amc.edu,M,9288290200,Ramesh,9288290201,9288290202'
+      'Aditya Gowda,1AM22EC007,1am22ec007@amc.edu,M,9123456798,Ramesh Gowda,9123456799,9123456790,B.E ECE,6,2022-2026',
+      'AMC Girl 1,1AM22CV001,amcgirl1@amc.edu,F,7889839939,Reddy,7889839930,7889839931,B.E Civil,6,2022-2026',
+      'AMC Girl 2,1AM22CV002,1am22cv002@amc.edu,F,7676728829,REDDY2,7676728820,7676728821,B.E Civil,6,2022-2026',
+      'AMC student 1,1AM26CS001,1am26cs00333@amc.edu,M,9392929200,mahesh,9392929201,9392929202,B.E CSE,2,2025-2029',
+      'AMC student 2,1AM22CS002,1am22cs002@amc.edu,M,9288290200,Ramesh,9288290201,9288290202,B.E CSE,6,2022-2026'
     ].join('\n') + '\n';
 
     const blob = new Blob([sampleHeaders + sampleRows], { type: 'text/csv;charset=utf-8;' });
@@ -763,6 +829,11 @@ export const StudentManagement: React.FC = () => {
   };
 
   const handleCommitBulkImport = async () => {
+    if (!bulkHostelId) {
+      showError('Please select a target hostel block before importing.');
+      return;
+    }
+
     const validRows = parsedRows.filter(r => r.isValid);
     if (validRows.length === 0) {
       showError('No valid student rows found in the uploaded file to import.');
@@ -772,6 +843,7 @@ export const StudentManagement: React.FC = () => {
     setIsImporting(true);
     try {
       await apiClient.post('/hms/students/bulk/', {
+        hostel_id: Number(bulkHostelId),
         students: validRows.map(r => ({
           student_name: r.student_name,
           enrollment_no: r.enrollment_no,
@@ -780,7 +852,11 @@ export const StudentManagement: React.FC = () => {
           phone: r.phone,
           father_name: r.father_name,
           guardian_phone: r.guardian_phone,
-          emergency_contact: r.emergency_contact
+          emergency_contact: r.emergency_contact,
+          course: r.course,
+          semester: r.semester,
+          batch: r.batch,
+          hostel_id: Number(bulkHostelId),
         }))
       });
 
@@ -824,8 +900,11 @@ export const StudentManagement: React.FC = () => {
         }
       }
     }
-    const matchesSearch = s.student_name.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
-                          s.enrollment_no.toLowerCase().includes(debouncedSearchTerm.toLowerCase());
+    const q = debouncedSearchTerm.toLowerCase();
+    const matchesSearch = s.student_name.toLowerCase().includes(q) ||
+                          s.enrollment_no.toLowerCase().includes(q) ||
+                          (s.course || '').toLowerCase().includes(q) ||
+                          (s.batch || '').toLowerCase().includes(q);
     return matchesSearch;
   });
 
@@ -929,6 +1008,7 @@ export const StudentManagement: React.FC = () => {
             onClick={() => {
               setBulkFile(null);
               setParsedRows([]);
+              setBulkHostelId(selectedHostelFilter && selectedHostelFilter !== 'ALL' ? selectedHostelFilter : '');
               setShowBulkModal(true);
             }}
             className="w-full sm:w-auto px-3.5 py-2.5 rounded-full bg-emerald-50 border border-emerald-200 text-[#0B1437] text-xs font-semibold hover:bg-emerald-100 transition-all shadow-sm flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer shrink-0"
@@ -1129,6 +1209,11 @@ export const StudentManagement: React.FC = () => {
                     </div>
                     <div>
                       <h4 className="font-bold text-slate-900 text-sm leading-snug">{s.student_name}</h4>
+                      {(s.course || s.semester || s.batch) && (
+                        <p className="text-[11px] font-semibold text-teal-800 mt-0.5">
+                          {[s.course, s.semester ? `Sem ${s.semester}` : null, s.batch].filter(Boolean).join(' · ')}
+                        </p>
+                      )}
                       {s.father_name && (
                         <p className="text-xs text-slate-400">Guardian: {s.father_name}</p>
                       )}
@@ -1279,6 +1364,11 @@ export const StudentManagement: React.FC = () => {
                     )}
                     <td className="px-5 py-3.5 align-middle">
                       <div className="font-bold text-slate-900 text-sm">{s.student_name}</div>
+                      {(s.course || s.semester || s.batch) && (
+                        <div className="text-[11px] font-semibold text-teal-800 mt-0.5">
+                          {[s.course, s.semester ? `Sem ${s.semester}` : null, s.batch].filter(Boolean).join(' · ')}
+                        </div>
+                      )}
                       {s.father_name && <div className="text-xs text-slate-400 mt-0.5">Guardian: {s.father_name}</div>}
                     </td>
                     <td className="px-5 py-3.5 align-middle font-mono text-xs font-semibold text-slate-700 whitespace-nowrap">
@@ -1489,6 +1579,40 @@ export const StudentManagement: React.FC = () => {
                 </div>
               </div>
 
+              {/* Row 3b: Course, Semester & Batch */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Course / Branch</label>
+                  <input
+                    type="text"
+                    value={addCourse}
+                    onChange={(e) => setAddCourse(e.target.value)}
+                    placeholder="e.g. B.E CSE"
+                    className="w-full bg-slate-50 px-3.5 py-2.5 rounded-xl text-xs border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0B1437]/20"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Semester</label>
+                  <input
+                    type="text"
+                    value={addSemester}
+                    onChange={(e) => setAddSemester(e.target.value)}
+                    placeholder="e.g. 6"
+                    className="w-full bg-slate-50 px-3.5 py-2.5 rounded-xl text-xs border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0B1437]/20"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Batch</label>
+                  <input
+                    type="text"
+                    value={addBatch}
+                    onChange={(e) => setAddBatch(e.target.value)}
+                    placeholder="e.g. 2022-2026"
+                    className="w-full bg-slate-50 px-3.5 py-2.5 rounded-xl text-xs border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0B1437]/20"
+                  />
+                </div>
+              </div>
+
               {/* Row 4: Guardian Phone & Emergency Contact */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -1686,13 +1810,45 @@ export const StudentManagement: React.FC = () => {
             </div>
 
             <div className="py-4 space-y-4 overflow-y-auto flex-1">
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-2">
+                <label className="block text-xs font-bold text-slate-800">
+                  Target Hostel Block <span className="text-rose-500">*</span>
+                </label>
+                <Select value={bulkHostelId} onValueChange={setBulkHostelId}>
+                  <SelectTrigger className="w-full bg-white rounded-xl border-slate-200 text-xs font-semibold">
+                    <SelectValue placeholder="Select Hostel Block for Imported Students" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {hostels.map((h) => (
+                      <SelectItem key={h.id} value={String(h.id)}>
+                        {h.name} ({h.gender === 'M' ? 'Boys' : h.gender === 'F' ? 'Girls' : 'Co-Ed'})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {(() => {
+                  const selectedHostel = hostels.find((h) => String(h.id) === bulkHostelId);
+                  if (!selectedHostel || selectedHostel.gender === 'C' || parsedRows.length === 0) return null;
+                  const mismatchCount = parsedRows.filter((r) => r.isValid && r.gender !== selectedHostel.gender).length;
+                  if (mismatchCount === 0) return null;
+                  return (
+                    <p className="text-[11px] text-amber-700 font-medium flex items-center gap-1.5 pt-1">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        {mismatchCount} {mismatchCount === 1 ? 'student has' : 'students have'} a gender that does not match {selectedHostel.name} ({selectedHostel.gender === 'M' ? 'Boys' : 'Girls'}).
+                      </span>
+                    </p>
+                  );
+                })()}
+              </div>
+
               <div className="flex flex-col sm:flex-row items-center justify-between p-4 bg-slate-50 rounded-2xl border border-dashed border-slate-300 gap-4">
                 <div className="flex items-center gap-3">
                   <FileText className="w-8 h-8 text-slate-400 shrink-0" />
                   <div>
                     <h4 className="text-xs font-bold text-slate-800">CSV Template Format</h4>
                     <p className="text-[11px] text-slate-500 font-mono">
-                      student_name, enrollment_no, email, gender, phone, father_name, guardian_phone, emergency_contact
+                      student_name, enrollment_no, email, gender, phone, father_name, guardian_phone, emergency_contact, course, sem, batch
                     </p>
                   </div>
                 </div>
@@ -1769,6 +1925,7 @@ export const StudentManagement: React.FC = () => {
                           <th className="px-4 py-2.5 whitespace-nowrap bg-slate-50">Status</th>
                           <th className="px-4 py-2.5 whitespace-nowrap bg-slate-50">Student Name</th>
                           <th className="px-4 py-2.5 whitespace-nowrap bg-slate-50">USN / Enrollment</th>
+                          <th className="px-4 py-2.5 whitespace-nowrap bg-slate-50">Course / Sem / Batch</th>
                           <th className="px-4 py-2.5 whitespace-nowrap bg-slate-50">Gender</th>
                           <th className="px-4 py-2.5 whitespace-nowrap bg-slate-50">Contact & Email</th>
                           <th className="px-4 py-2.5 whitespace-nowrap bg-slate-50">Guardian Details</th>
@@ -1800,6 +1957,12 @@ export const StudentManagement: React.FC = () => {
                             </td>
                             <td className="px-4 py-2 font-medium text-slate-900 whitespace-nowrap">{r.student_name || '-'}</td>
                             <td className="px-4 py-2 font-mono font-semibold text-slate-800 whitespace-nowrap">{r.enrollment_no || '-'}</td>
+                            <td className="px-4 py-2 whitespace-nowrap">
+                              <div className="font-semibold text-slate-800">{r.course || '-'}</div>
+                              <div className="text-[11px] text-slate-500">
+                                {r.semester ? `Sem ${r.semester}` : 'Sem -'} · {r.batch || 'Batch -'}
+                              </div>
+                            </td>
                             <td className="px-4 py-2 whitespace-nowrap">
                               <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
                                 r.gender === 'F' ? 'bg-pink-50 text-pink-700 border border-pink-200' : 'bg-blue-50 text-blue-700 border border-blue-200'
@@ -1836,7 +1999,7 @@ export const StudentManagement: React.FC = () => {
               <button
                 type="button"
                 onClick={handleCommitBulkImport}
-                disabled={isImporting || parsedRows.filter(r => r.isValid).length === 0}
+                disabled={isImporting || !bulkHostelId || parsedRows.filter(r => r.isValid).length === 0}
                 className="px-5 py-2 rounded-full bg-[#0B1437] text-white text-xs font-semibold hover:bg-[#111f54] shadow-sm cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
               >
                 <Check className="w-3.5 h-3.5" />
@@ -2081,6 +2244,40 @@ export const StudentManagement: React.FC = () => {
                     value={editFatherName}
                     onChange={(e) => setEditFatherName(e.target.value)}
                     placeholder="e.g. Suresh Kumar"
+                    className="w-full bg-slate-50 px-3.5 py-2.5 rounded-xl text-xs border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0B1437]/20"
+                  />
+                </div>
+              </div>
+
+              {/* Row 3b: Course, Semester & Batch */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Course / Branch</label>
+                  <input
+                    type="text"
+                    value={editCourse}
+                    onChange={(e) => setEditCourse(e.target.value)}
+                    placeholder="e.g. B.E CSE"
+                    className="w-full bg-slate-50 px-3.5 py-2.5 rounded-xl text-xs border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0B1437]/20"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Semester</label>
+                  <input
+                    type="text"
+                    value={editSemester}
+                    onChange={(e) => setEditSemester(e.target.value)}
+                    placeholder="e.g. 6"
+                    className="w-full bg-slate-50 px-3.5 py-2.5 rounded-xl text-xs border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0B1437]/20"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Batch</label>
+                  <input
+                    type="text"
+                    value={editBatch}
+                    onChange={(e) => setEditBatch(e.target.value)}
+                    placeholder="e.g. 2022-2026"
                     className="w-full bg-slate-50 px-3.5 py-2.5 rounded-xl text-xs border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0B1437]/20"
                   />
                 </div>

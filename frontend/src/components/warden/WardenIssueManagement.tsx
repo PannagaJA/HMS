@@ -339,6 +339,11 @@ export const WardenIssueManagement: React.FC = () => {
                       <span className="text-[10px] font-mono text-slate-500 block truncate">
                         {issue.enrollment_no}
                       </span>
+                      {(issue.course || issue.semester || issue.batch) && (
+                        <span className="text-[10px] font-medium text-teal-800 block truncate mt-0.5">
+                          {[issue.course, issue.semester ? `Sem ${issue.semester}` : null, issue.batch].filter(Boolean).join(' · ')}
+                        </span>
+                      )}
                     </div>
 
                     <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
@@ -415,6 +420,11 @@ export const WardenIssueManagement: React.FC = () => {
                         <td className="py-4 px-4 text-xs font-semibold text-slate-800">
                           <div>{issue.student_name}</div>
                           <div className="text-[11px] font-mono text-slate-400 font-normal">{issue.enrollment_no}</div>
+                          {(issue.course || issue.semester || issue.batch) && (
+                            <div className="text-[10px] font-medium text-teal-800 mt-0.5">
+                              {[issue.course, issue.semester ? `Sem ${issue.semester}` : null, issue.batch].filter(Boolean).join(' · ')}
+                            </div>
+                          )}
                         </td>
                         <td className="py-4 px-4 text-xs">
                           <span className="font-bold text-slate-800">{issue.hostel_name || 'Hostel Block'}</span>

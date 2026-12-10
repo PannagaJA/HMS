@@ -225,6 +225,24 @@ export const HMSProfile: React.FC = () => {
                 <span className="font-semibold text-slate-800">Room {studentData.profile.room_no}</span>
               </div>
             )}
+            {isStudent && studentData?.profile?.course && (
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400">Course:</span>
+                <span className="font-semibold text-slate-800">{studentData.profile.course}</span>
+              </div>
+            )}
+            {isStudent && studentData?.profile?.semester && (
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400">Semester:</span>
+                <span className="font-semibold text-slate-800">Sem {studentData.profile.semester}</span>
+              </div>
+            )}
+            {isStudent && studentData?.profile?.batch && (
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400">Batch:</span>
+                <span className="font-semibold text-slate-800">{studentData.profile.batch}</span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -302,6 +320,47 @@ export const HMSProfile: React.FC = () => {
                   </div>
                 </div>
               </div>
+
+              {isStudent && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Course <span className="text-slate-400 font-normal">(read-only)</span>
+                    </label>
+                    <input
+                      type="text"
+                      readOnly
+                      disabled
+                      value={studentData?.profile?.course || 'N/A'}
+                      className="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm opacity-70 cursor-not-allowed"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Semester <span className="text-slate-400 font-normal">(read-only)</span>
+                    </label>
+                    <input
+                      type="text"
+                      readOnly
+                      disabled
+                      value={studentData?.profile?.semester ? `Sem ${studentData.profile.semester}` : 'N/A'}
+                      className="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm opacity-70 cursor-not-allowed"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Batch <span className="text-slate-400 font-normal">(read-only)</span>
+                    </label>
+                    <input
+                      type="text"
+                      readOnly
+                      disabled
+                      value={studentData?.profile?.batch || 'N/A'}
+                      className="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm opacity-70 cursor-not-allowed"
+                    />
+                  </div>
+                </div>
+              )}
 
               {isStudent ? (
                 <div className="pt-2 text-xs text-slate-500 flex items-center justify-between">

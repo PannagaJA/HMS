@@ -337,8 +337,11 @@ export const WardenDashboard: React.FC = () => {
                 </div>
               ) : (
                 selectedRoom.occupants.map((occ: any, i: number) => {
-                  const studentName = occ.student?.name || occ.student_name || 'Resident';
+                  const studentName = occ.student?.name || occ.student?.student_name || occ.student_name || 'Resident';
                   const enrollmentNo = occ.student?.enrollment_no || occ.enrollment_no || 'N/A';
+                  const occCourse = occ.student?.course || occ.course;
+                  const occSem = occ.student?.semester || occ.semester;
+                  const occBatch = occ.student?.batch || occ.batch;
                   const bedNum = occ.bed_number || (i + 1);
 
                   return (
@@ -350,6 +353,11 @@ export const WardenDashboard: React.FC = () => {
                         <div>
                           <div className="text-xs font-bold text-slate-900 leading-tight">{studentName}</div>
                           <div className="text-[10px] text-slate-400 font-mono mt-0.5">{enrollmentNo}</div>
+                          {(occCourse || occSem || occBatch) && (
+                            <div className="text-[10px] font-medium text-teal-800 mt-0.5">
+                              {[occCourse, occSem ? `Sem ${occSem}` : null, occBatch].filter(Boolean).join(' · ')}
+                            </div>
+                          )}
                         </div>
                       </div>
                       <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">

@@ -78,6 +78,10 @@ export interface Student {
   email?: string;
   father_name?: string;
   course_id?: number;
+  course?: string;
+  semester?: string;
+  batch?: string;
+  hostel_id?: number;
   dob?: string;
   gender: 'M' | 'F';
   phone?: string;
