@@ -358,47 +358,47 @@ export const StudentDashboard: React.FC = () => {
 
       {/* MODAL: QR PASSPORT */}
       {showQRModal && activeApprovedPass && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-sm rounded-3xl p-7 border border-slate-200 shadow-2xl text-center relative animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
+          <div className="bg-white w-full max-w-sm rounded-3xl p-5 sm:p-7 border border-slate-200 shadow-2xl text-center relative animate-in zoom-in-95 duration-150 max-h-[92vh] overflow-y-auto my-auto">
             <button
               onClick={() => setShowQRModal(false)}
-              className="absolute right-4 top-4 p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 cursor-pointer"
+              className="absolute right-3.5 top-3.5 p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
 
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto mb-3 border border-emerald-200">
-              <ShieldCheck className="w-6 h-6" />
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto mb-3 border border-emerald-200">
+              <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
 
-            <h3 className="text-lg font-bold text-slate-900 leading-tight">Official Campus Outpass</h3>
-            <p className="text-xs text-slate-500 mb-5">Present this QR code to the Security Guard at the main gate</p>
+            <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">Official Campus Outpass</h3>
+            <p className="text-xs text-slate-500 mb-4 sm:mb-5">Present this QR code to the Security Guard at the main gate</p>
 
-            <div className="p-4 bg-white rounded-2xl border-2 border-dashed border-teal-400 inline-block shadow-sm mb-4">
+            <div className="p-3 sm:p-4 bg-white rounded-2xl border-2 border-dashed border-teal-400 mx-auto w-fit flex items-center justify-center shadow-sm mb-4">
               <QRCodeSVG
                 value={activeApprovedPass.token || activeApprovedPass.enrollment_no}
-                size={180}
+                size={168}
                 level="H"
                 includeMargin={true}
               />
             </div>
 
-            <div className="bg-slate-50 p-4 rounded-2xl text-left border border-slate-200/80 space-y-2 text-xs">
-              <div className="flex justify-between">
-                <span className="text-slate-400">Student:</span>
-                <strong className="text-slate-800">{activeApprovedPass.student_name}</strong>
+            <div className="bg-slate-50 p-3.5 sm:p-4 rounded-2xl text-left border border-slate-200/80 space-y-2 text-xs">
+              <div className="flex items-start justify-between gap-3">
+                <span className="text-slate-400 shrink-0">Student:</span>
+                <strong className="text-slate-800 text-right break-words">{activeApprovedPass.student_name}</strong>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Enrollment / USN:</span>
-                <span className="font-mono font-bold text-teal-950">{activeApprovedPass.enrollment_no}</span>
+              <div className="flex items-start justify-between gap-3">
+                <span className="text-slate-400 shrink-0">Enrollment / USN:</span>
+                <span className="font-mono font-bold text-teal-950 text-right">{activeApprovedPass.enrollment_no}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Permitted Out:</span>
-                <span className="text-slate-700 font-semibold">{activeApprovedPass.out_date} ({formatTime12(activeApprovedPass.out_time)})</span>
+              <div className="flex items-start justify-between gap-3">
+                <span className="text-slate-400 shrink-0">Permitted Out:</span>
+                <span className="text-slate-700 font-semibold text-right">{activeApprovedPass.out_date} ({formatTime12(activeApprovedPass.out_time)})</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Curfew Return:</span>
-                <span className="text-rose-700 font-bold">{activeApprovedPass.expected_return_date} ({formatTime12(activeApprovedPass.expected_return_time)})</span>
+              <div className="flex items-start justify-between gap-3">
+                <span className="text-slate-400 shrink-0">Curfew Return:</span>
+                <span className="text-rose-700 font-bold text-right">{activeApprovedPass.expected_return_date} ({formatTime12(activeApprovedPass.expected_return_time)})</span>
               </div>
             </div>
           </div>
