@@ -1946,5 +1946,56 @@ export const adminService = {
       room_no: room?.no || '',
       bed_number: bed?.bed_number || null,
     };
+  },
+
+  async getRoleDetailsForProfile(user: { id: string; email: string; role: string; org_id?: string }) {
+    const orgId = user.org_id || getActiveOrgId();
+    const emailLower = (user.email || '').trim().toLowerCase();
+
+    if (user.role === 'WARDEN') {
+      let wQuery = supabase.from('hostel_wardens').select('*').ilike('email', emailLower);
+      if (orgId) wQuery = wQuery.eq('org_id', orgId);
+      const { data: warden } = await wQuery.limit(1).maybeSingle();
+
+      let assignedHostels: string[] = [];
+      if (warden?.id) {
+        const { data: directHostels } = await supabase
+          .from('hostels')
+          .select('name')
+          .eq('warden_id', warden.id);
+        const { data: mapped } = await supabase
+          .from('warden_hostel_assignments')
+          .select('hostel:hostels(name)')
+          .eq('warden_id', warden.id);
+        const names = [
+          ...(directHostels || []).map((h: any) => h.name),
+          ...(mapped || []).map((m: any) => (Array.isArray(m.hostel) ? m.hostel[0]?.name : m.hostel?.name)),
+        ].filter(Boolean);
+        assignedHostels = Array.from(new Set(names));
+      }
+      return { type: 'WARDEN' as const, warden, assignedHostels };
+    }
+
+    if (user.role === 'SECURITY') {
+      let sQuery = supabase.from('security_staff').select('*').ilike('email', emailLower);
+      if (orgId) sQuery = sQuery.eq('org_id', orgId);
+      const { data: security } = await sQuery.limit(1).maybeSingle();
+      return { type: 'SECURITY' as const, security };
+    }
+
+    if (user.role === 'ADMIN') {
+      let org: any = null;
+      if (orgId) {
+        const { data } = await supabase
+          .from('organizations')
+          .select('id, name, code, address')
+          .eq('id', orgId)
+          .maybeSingle();
+        org = data;
+      }
+      return { type: 'ADMIN' as const, organization: org };
+    }
+
+    return null;
   }
 };

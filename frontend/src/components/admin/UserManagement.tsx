@@ -16,6 +16,7 @@ import {
   UserCheck,
   UserX,
   SlidersHorizontal,
+  Eye,
 } from 'lucide-react';
 import { adminService } from '../../services/adminService';
 import { useAuth } from '../../context/AuthContext';
@@ -114,6 +115,12 @@ export const UserManagement: React.FC = () => {
   const [editSemester, setEditSemester] = useState('');
   const [editBatch, setEditBatch] = useState('');
   const [editAllotmentInfo, setEditAllotmentInfo] = useState('');
+
+  // View User Details Modal
+  const [viewingUser, setViewingUser] = useState<ManagedUser | null>(null);
+  const [viewingStudentDetails, setViewingStudentDetails] = useState<any | null>(null);
+  const [viewingRoleDetails, setViewingRoleDetails] = useState<any | null>(null);
+  const [loadingViewDetails, setLoadingViewDetails] = useState(false);
 
   useEffect(() => {
     fetchUsers();
@@ -329,6 +336,24 @@ export const UserManagement: React.FC = () => {
     }
   };
 
+  const handleOpenView = async (target: ManagedUser) => {
+    setViewingUser(target);
+    setViewingStudentDetails(null);
+    setViewingRoleDetails(null);
+    setLoadingViewDetails(true);
+    try {
+      if (target.role === 'STUDENT') {
+        const stu = await adminService.getStudentRecordForProfile(target.id, target.email, target.phone);
+        setViewingStudentDetails(stu);
+      } else {
+        const details = await adminService.getRoleDetailsForProfile(target);
+        setViewingRoleDetails(details);
+      }
+    } finally {
+      setLoadingViewDetails(false);
+    }
+  };
+
   const handleToggleActive = async (target: ManagedUser) => {
     if (target.id === currentUser?.id) {
       showError('You cannot deactivate your own account.');
@@ -346,6 +371,7 @@ export const UserManagement: React.FC = () => {
     try {
       await adminService.updateUserProfile(target.id, { is_active: nextActive });
       showSuccess(`User ${nextActive ? 'activated' : 'deactivated'}.`);
+      setViewingUser((prev) => (prev && prev.id === target.id ? { ...prev, is_active: nextActive } : prev));
       await fetchUsers();
     } catch (err: any) {
       showError(err?.message || `Failed to ${actionLabel} user.`);
@@ -566,29 +592,27 @@ export const UserManagement: React.FC = () => {
 
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <button
+                      onClick={() => handleOpenView(u)}
+                      className="py-1.5 px-3 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100 cursor-pointer flex items-center gap-1"
+                      title="View User Details"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>View</span>
+                    </button>
+                    <button
                       onClick={() => handleOpenEdit(u)}
                       className="flex-1 py-1.5 px-3 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 cursor-pointer"
                     >
                       Edit
                     </button>
                     {!isSelf && (
-                      <>
-                        <button
-                          onClick={() => handleToggleActive(u)}
-                          className={`py-1.5 px-3 rounded-full text-xs font-semibold cursor-pointer ${
-                            isAct ? 'bg-amber-50 text-amber-800 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                          }`}
-                        >
-                          {isAct ? 'Deactivate' : 'Activate'}
-                        </button>
-                        <button
-                          onClick={() => handleDeleteUser(u)}
-                          className="p-1.5 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer"
-                          title="Delete User"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </>
+                      <button
+                        onClick={() => handleDeleteUser(u)}
+                        className="p-1.5 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer"
+                        title="Delete User"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     )}
                   </div>
                 </div>
@@ -677,6 +701,13 @@ export const UserManagement: React.FC = () => {
                       <td className="px-5 py-3.5 text-right">
                         <div className="inline-flex items-center gap-1.5">
                           <button
+                            onClick={() => handleOpenView(u)}
+                            className="p-2 rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100 cursor-pointer"
+                            title="View User Details"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </button>
+                          <button
                             onClick={() => handleOpenEdit(u)}
                             className="p-2 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer"
                             title="Edit User"
@@ -684,25 +715,13 @@ export const UserManagement: React.FC = () => {
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
                           {!isSelf && (
-                            <>
-                              <button
-                                onClick={() => handleToggleActive(u)}
-                                className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${
-                                  isAct
-                                    ? 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200'
-                                    : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'
-                                }`}
-                              >
-                                {isAct ? 'Deactivate' : 'Activate'}
-                              </button>
-                              <button
-                                onClick={() => handleDeleteUser(u)}
-                                className="p-2 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer"
-                                title="Delete User"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </>
+                            <button
+                              onClick={() => handleDeleteUser(u)}
+                              className="p-2 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer"
+                              title="Delete User"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           )}
                         </div>
                       </td>
@@ -727,6 +746,255 @@ export const UserManagement: React.FC = () => {
           itemName="users"
           variant="card"
         />
+      )}
+
+      {/* View User Details Modal */}
+      {viewingUser && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <div className={`bg-white w-full ${viewingUser.role === 'STUDENT' ? 'max-w-xl' : 'max-w-md'} rounded-3xl p-6 border border-slate-200 shadow-2xl my-8 max-h-[90vh] flex flex-col`}>
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-full bg-[#0B1437] text-white font-bold text-sm flex items-center justify-center shrink-0">
+                  {(`${viewingUser.first_name || ''} ${viewingUser.last_name || ''}`.trim() || viewingUser.email)[0]?.toUpperCase() || 'U'}
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-lg font-bold text-slate-900 truncate">
+                    {`${viewingUser.first_name || ''} ${viewingUser.last_name || ''}`.trim() || viewingUser.email}
+                  </h3>
+                  <p className="text-xs text-slate-500 truncate">{viewingUser.email}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewingUser(null)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 cursor-pointer shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="py-4 space-y-4 overflow-y-auto flex-1 pr-1 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Role</span>
+                  <span className={`inline-block mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${ROLE_BADGE_STYLES[viewingUser.role] || 'bg-slate-100 text-slate-700 border-slate-200'}`}>
+                    {ROLE_LABELS[viewingUser.role] || viewingUser.role}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Account Status</span>
+                  <span className={`inline-flex items-center gap-1 mt-1 font-bold ${viewingUser.is_active !== false ? 'text-emerald-700' : 'text-rose-600'}`}>
+                    {viewingUser.is_active !== false ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
+                    {viewingUser.is_active !== false ? 'Active' : 'Inactive'}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Phone</span>
+                  <span className="font-mono font-semibold text-slate-800 block mt-1">
+                    {viewingUser.phone || viewingStudentDetails?.phone || viewingRoleDetails?.warden?.phone || viewingRoleDetails?.security?.phone || 'N/A'}
+                  </span>
+                </div>
+                <div className="col-span-2 sm:col-span-3">
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Email</span>
+                  <span className="font-medium text-slate-800 block mt-1 break-all">
+                    {viewingUser.email}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Joined On</span>
+                  <span className="font-semibold text-slate-800 block mt-1">
+                    {viewingUser.created_at ? new Date(viewingUser.created_at).toLocaleDateString() : 'N/A'}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Last Updated</span>
+                  <span className="font-semibold text-slate-800 block mt-1">
+                    {viewingUser.updated_at ? new Date(viewingUser.updated_at).toLocaleDateString() : 'N/A'}
+                  </span>
+                </div>
+              </div>
+
+              {viewingUser.role === 'WARDEN' && (
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                  <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                    Warden Assignment & Staff Details
+                  </h4>
+                  {loadingViewDetails ? (
+                    <div className="py-4 text-center text-slate-400">Loading warden details...</div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="bg-white p-3 rounded-xl border border-slate-200/70">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Designation</span>
+                        <span className="font-semibold text-slate-900 block mt-0.5">
+                          {viewingRoleDetails?.warden?.designation || 'Hostel Warden'}
+                        </span>
+                      </div>
+                      <div className="bg-white p-3 rounded-xl border border-slate-200/70">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Experience</span>
+                        <span className="font-semibold text-slate-900 block mt-0.5">
+                          {viewingRoleDetails?.warden?.experience !== undefined && viewingRoleDetails?.warden?.experience !== null
+                            ? `${viewingRoleDetails.warden.experience} yrs`
+                            : 'N/A'}
+                        </span>
+                      </div>
+                      <div className="bg-white p-3 rounded-xl border border-slate-200/70">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Assigned Hostel(s)</span>
+                        <span className="font-semibold text-slate-900 block mt-0.5">
+                          {viewingRoleDetails?.assignedHostels?.length > 0
+                            ? viewingRoleDetails.assignedHostels.join(', ')
+                            : 'Not Assigned'}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {viewingUser.role === 'SECURITY' && (
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                  <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                    Security Personnel Details
+                  </h4>
+                  {loadingViewDetails ? (
+                    <div className="py-4 text-center text-slate-400">Loading security details...</div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="bg-white p-3 rounded-xl border border-slate-200/70">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Designation</span>
+                        <span className="font-semibold text-slate-900 block mt-0.5">
+                          {viewingRoleDetails?.security?.designation || 'Security Guard'}
+                        </span>
+                      </div>
+                      <div className="bg-white p-3 rounded-xl border border-slate-200/70">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Shift</span>
+                        <span className="font-semibold text-slate-900 block mt-0.5">
+                          {viewingRoleDetails?.security?.shift || 'General'}
+                        </span>
+                      </div>
+                      <div className="bg-white p-3 rounded-xl border border-slate-200/70">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Gate / Post</span>
+                        <span className="font-semibold text-slate-900 block mt-0.5">
+                          {viewingRoleDetails?.security?.gate_assigned || 'Main Gate'}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {viewingUser.role === 'ADMIN' && (
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                  <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                    Administrator Organization Details
+                  </h4>
+                  {loadingViewDetails ? (
+                    <div className="py-4 text-center text-slate-400">Loading organization details...</div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="bg-white p-3 rounded-xl border border-slate-200/70">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Organization</span>
+                        <span className="font-semibold text-slate-900 block mt-0.5">
+                          {viewingRoleDetails?.organization?.name || 'Hostel Organization'}
+                        </span>
+                      </div>
+                      <div className="bg-white p-3 rounded-xl border border-slate-200/70">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Access Scope</span>
+                        <span className="font-semibold text-slate-900 block mt-0.5">Full Organization Admin</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {viewingUser.role === 'STUDENT' && (
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                      Student Institutional Details
+                    </h4>
+                    {viewingStudentDetails && (
+                      <span className="w-fit whitespace-nowrap shrink-0 text-[11px] font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200">
+                        {viewingStudentDetails.room_allotted
+                          ? `${viewingStudentDetails.hostel_name || 'Hostel'} · Room ${viewingStudentDetails.room_no || 'N/A'} · Bed ${viewingStudentDetails.bed_number || '1'}`
+                          : 'Unallotted'}
+                      </span>
+                    )}
+                  </div>
+
+                  {loadingViewDetails ? (
+                    <div className="py-4 text-center text-slate-400">Loading student details...</div>
+                  ) : !viewingStudentDetails ? (
+                    <div className="py-2 text-amber-700">No linked student directory record found.</div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="bg-white p-3 rounded-xl border border-slate-200/70">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Full Name</span>
+                        <span className="font-semibold text-slate-900 block mt-0.5">{viewingStudentDetails.student_name || 'N/A'}</span>
+                      </div>
+                      <div className="bg-white p-3 rounded-xl border border-slate-200/70">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">USN / Enrollment</span>
+                        <span className="font-mono font-semibold text-slate-900 block mt-0.5">{viewingStudentDetails.enrollment_no || 'N/A'}</span>
+                      </div>
+                      <div className="bg-white p-3 rounded-xl border border-slate-200/70">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Gender</span>
+                        <span className="font-semibold text-slate-900 block mt-0.5">{viewingStudentDetails.gender === 'F' ? 'Female' : 'Male'}</span>
+                      </div>
+                      <div className="bg-white p-3 rounded-xl border border-slate-200/70">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Course / Branch</span>
+                        <span className="font-semibold text-slate-900 block mt-0.5">{viewingStudentDetails.course || 'N/A'}</span>
+                      </div>
+                      <div className="bg-white p-3 rounded-xl border border-slate-200/70">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Semester</span>
+                        <span className="font-semibold text-slate-900 block mt-0.5">{viewingStudentDetails.semester ? `Sem ${viewingStudentDetails.semester}` : 'N/A'}</span>
+                      </div>
+                      <div className="bg-white p-3 rounded-xl border border-slate-200/70">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Batch</span>
+                        <span className="font-semibold text-slate-900 block mt-0.5">{viewingStudentDetails.batch || 'N/A'}</span>
+                      </div>
+                      <div className="bg-white p-3 rounded-xl border border-slate-200/70">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Father / Guardian</span>
+                        <span className="font-semibold text-slate-900 block mt-0.5">{viewingStudentDetails.father_name || 'N/A'}</span>
+                      </div>
+                      <div className="bg-white p-3 rounded-xl border border-slate-200/70">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Guardian Phone</span>
+                        <span className="font-mono font-semibold text-slate-900 block mt-0.5">{viewingStudentDetails.guardian_phone || 'N/A'}</span>
+                      </div>
+                      <div className="bg-white p-3 rounded-xl border border-slate-200/70">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Emergency Contact</span>
+                        <span className="font-mono font-semibold text-slate-900 block mt-0.5">{viewingStudentDetails.emergency_contact || 'N/A'}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between gap-2.5 pt-4 border-t border-slate-100 shrink-0">
+              {viewingUser.id !== currentUser?.id ? (
+                <button
+                  type="button"
+                  onClick={() => handleToggleActive(viewingUser)}
+                  className={`px-4 py-2 rounded-full text-xs font-semibold cursor-pointer ${
+                    viewingUser.is_active !== false
+                      ? 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200'
+                      : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'
+                  }`}
+                >
+                  {viewingUser.is_active !== false ? 'Deactivate Account' : 'Activate Account'}
+                </button>
+              ) : (
+                <span />
+              )}
+              <button
+                type="button"
+                onClick={() => setViewingUser(null)}
+                className="px-5 py-2 rounded-full bg-[#0B1437] text-white text-xs font-semibold hover:bg-[#111f54] cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Filter Modal Popup */}
