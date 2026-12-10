@@ -624,6 +624,11 @@ export const GatePassScanner: React.FC = () => {
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Student & Room</span>
                     <div className="font-bold text-slate-900 text-sm">{pass.student_name}</div>
                     <div className="text-xs text-slate-500">{pass.enrollment_no} · {formatFloorRoom(pass.floor, pass.room_no || '101')}</div>
+                    {(pass.course || pass.semester || pass.batch) && (
+                      <div className="text-[11px] font-medium text-teal-800 mt-0.5">
+                        {[pass.course, pass.semester ? `Sem ${pass.semester}` : null, pass.batch].filter(Boolean).join(' · ')}
+                      </div>
+                    )}
                   </div>
                   <div>
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Status</span>
@@ -704,6 +709,11 @@ export const GatePassScanner: React.FC = () => {
                     <td className="py-3.5 pl-2">
                       <div className="font-bold text-slate-900 text-xs">{pass.student_name}</div>
                       <div className="text-[11px] text-slate-400">{pass.enrollment_no} · {formatFloorRoom(pass.floor, pass.room_no || '101')}</div>
+                      {(pass.course || pass.semester || pass.batch) && (
+                        <div className="text-[10px] font-medium text-teal-800 mt-0.5">
+                          {[pass.course, pass.semester ? `Sem ${pass.semester}` : null, pass.batch].filter(Boolean).join(' · ')}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3.5 text-xs font-semibold text-slate-700">
                       {String(pass.pass_type).replace(/_/g, ' ')}
