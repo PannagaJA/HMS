@@ -101,6 +101,10 @@ export const StudentIssues: React.FC = () => {
       showError('Please provide both an issue title and description.');
       return;
     }
+    if (!imagePreview) {
+      showError('Please attach a photo / evidence of the maintenance issue.');
+      return;
+    }
     setIsSubmitting(true);
     try {
       await apiClient.post('/hms/issues/', {
@@ -578,7 +582,9 @@ export const StudentIssues: React.FC = () => {
 
               {/* Photo Upload Attachment */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Attach Photo / Evidence (Optional)</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Attach Photo / Evidence <span className="text-red-500">*</span>
+                </label>
                 <div className="flex items-center gap-3">
                   <label className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer text-xs font-semibold transition-all">
                     <Paperclip className="w-4 h-4 text-slate-500" />
