@@ -42,6 +42,10 @@ interface ManagedUser {
   org_id?: string;
   created_at?: string;
   updated_at?: string;
+  course?: string;
+  semester?: string;
+  batch?: string;
+  enrollment_no?: string;
 }
 
 const ROLE_LABELS: Record<UserRole, string> = {
@@ -68,6 +72,7 @@ export const UserManagement: React.FC = () => {
 
   // Filters & Pagination
   const [roleFilter, setRoleFilter] = useState<'ALL' | UserRole>('ALL');
+  const [courseFilter, setCourseFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearch = useDebounce(searchTerm, 250);
@@ -136,10 +141,23 @@ export const UserManagement: React.FC = () => {
     return { total, active, inactive, staffCount };
   }, [scopedUsers]);
 
+  const availableCourses = useMemo(() => {
+    const set = new Set<string>();
+    scopedUsers.forEach((u) => {
+      if (u.role === 'STUDENT' && u.course) {
+        set.add(u.course.trim());
+      }
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [scopedUsers]);
+
   const filteredUsers = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
     return scopedUsers.filter((u) => {
       if (roleFilter !== 'ALL' && u.role !== roleFilter) return false;
+      if (roleFilter === 'STUDENT' && courseFilter !== 'ALL') {
+        if ((u.course || '').trim() !== courseFilter) return false;
+      }
       const isAct = u.is_active !== false;
       if (statusFilter === 'ACTIVE' && !isAct) return false;
       if (statusFilter === 'INACTIVE' && isAct) return false;
@@ -147,17 +165,19 @@ export const UserManagement: React.FC = () => {
         const fullName = `${u.first_name || ''} ${u.last_name || ''}`.toLowerCase();
         const email = (u.email || '').toLowerCase();
         const phone = (u.phone || '').toLowerCase();
-        if (!fullName.includes(q) && !email.includes(q) && !phone.includes(q)) {
+        const course = (u.course || '').toLowerCase();
+        const usn = (u.enrollment_no || '').toLowerCase();
+        if (!fullName.includes(q) && !email.includes(q) && !phone.includes(q) && !course.includes(q) && !usn.includes(q)) {
           return false;
         }
       }
       return true;
     });
-  }, [scopedUsers, roleFilter, statusFilter, debouncedSearch]);
+  }, [scopedUsers, roleFilter, courseFilter, statusFilter, debouncedSearch]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [roleFilter, statusFilter, debouncedSearch]);
+  }, [roleFilter, courseFilter, statusFilter, debouncedSearch]);
 
   const paginatedUsers = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
@@ -454,7 +474,16 @@ export const UserManagement: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="w-40">
-            <Select value={roleFilter} onValueChange={(val) => setRoleFilter(val as 'ALL' | UserRole)}>
+            <Select
+              value={roleFilter}
+              onValueChange={(val) => {
+                const nextRole = val as 'ALL' | UserRole;
+                setRoleFilter(nextRole);
+                if (nextRole !== 'STUDENT') {
+                  setCourseFilter('ALL');
+                }
+              }}
+            >
               <SelectTrigger className="h-9 rounded-full bg-slate-50 border-slate-200 text-xs font-semibold">
                 <SelectValue placeholder="All Roles" />
               </SelectTrigger>
@@ -468,6 +497,24 @@ export const UserManagement: React.FC = () => {
               </SelectContent>
             </Select>
           </div>
+
+          {roleFilter === 'STUDENT' && (
+            <div className="w-48">
+              <Select value={courseFilter} onValueChange={setCourseFilter}>
+                <SelectTrigger className="h-9 rounded-full bg-slate-50 border-slate-200 text-xs font-semibold">
+                  <SelectValue placeholder="All Courses" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">All Courses</SelectItem>
+                  {availableCourses.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {c}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           <div className="w-36">
             <Select value={statusFilter} onValueChange={(val) => setStatusFilter(val as 'ALL' | 'ACTIVE' | 'INACTIVE')}>

@@ -1405,6 +1405,10 @@ export const authService = {
       const { data, error } = await supabase.auth.signInWithPassword({ email: emailToUse, password });
       if (!error && data?.session) {
         const profile = await this.getCurrentProfile();
+        if (profile && profile.is_active === false) {
+          await supabase.auth.signOut().catch(() => {});
+          throw new Error('Your account has been deactivated. Please contact your administrator.');
+        }
         return { session: data.session, user: data.user, profile };
       }
       if (error && (error.message?.toLowerCase().includes('invalid login credentials') || error.status === 400)) {
@@ -1457,6 +1461,9 @@ export const authService = {
     }
 
     if (profMatch) {
+      if (profMatch.is_active === false) {
+        throw new Error('Your account has been deactivated. Please contact your administrator.');
+      }
       const isStaffPassValid = password.toLowerCase() === 'password123';
 
       if (isStaffPassValid) {

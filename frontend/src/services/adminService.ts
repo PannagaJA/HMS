@@ -1745,18 +1745,44 @@ export const adminService = {
 
   async getUsers() {
     const orgId = getActiveOrgId();
-    let query = supabase
+    let profileQuery = supabase
       .from('profiles')
       .select('id, email, role, first_name, last_name, phone, is_active, org_id, created_at, updated_at')
       .order('first_name', { ascending: true });
 
+    let studentQuery = supabase
+      .from('students')
+      .select('profile_id, email, enrollment_no, phone, course, semester, batch');
+
     if (orgId) {
-      query = query.eq('org_id', orgId);
+      profileQuery = profileQuery.eq('org_id', orgId);
+      studentQuery = studentQuery.eq('org_id', orgId);
     }
 
-    const { data, error } = await query;
+    const [{ data, error }, { data: studentRows }] = await Promise.all([profileQuery, studentQuery]);
     if (error) throw error;
-    return data || [];
+
+    const studentsList = studentRows || [];
+    return (data || []).map((u: any) => {
+      if (u.role !== 'STUDENT') return u;
+      const emailLower = (u.email || '').trim().toLowerCase();
+      const emailPrefix = emailLower.includes('@') ? emailLower.split('@')[0] : '';
+      const matched = studentsList.find(
+        (s: any) =>
+          (s.profile_id && s.profile_id === u.id) ||
+          (s.email && s.email.trim().toLowerCase() === emailLower) ||
+          (emailPrefix && s.enrollment_no && s.enrollment_no.trim().toLowerCase() === emailPrefix) ||
+          (u.phone && s.phone && s.phone.trim() === u.phone.trim())
+      );
+      if (!matched) return u;
+      return {
+        ...u,
+        course: matched.course || '',
+        semester: matched.semester || '',
+        batch: matched.batch || '',
+        enrollment_no: matched.enrollment_no || '',
+      };
+    });
   },
 
   async enrollUser(payload: {
@@ -1805,6 +1831,39 @@ export const adminService = {
 
     const { data, error } = await query.select().maybeSingle();
     if (error) throw error;
+
+    // Sync active status to linked role tables when is_active changes
+    if (payload.is_active !== undefined && data) {
+      const nextStatus = payload.is_active ? 'ACTIVE' : 'SUSPENDED';
+      const emailLower = (data.email || '').trim().toLowerCase();
+      try {
+        if (data.role === 'STUDENT') {
+          let stUpdate = supabase
+            .from('students')
+            .update({ status: nextStatus })
+            .or(`profile_id.eq.${userId}${emailLower ? `,email.ilike.${emailLower}` : ''}`);
+          if (orgId) stUpdate = stUpdate.eq('org_id', orgId);
+          await stUpdate;
+        } else if (data.role === 'WARDEN' && emailLower) {
+          let wUpdate = supabase
+            .from('hostel_wardens')
+            .update({ is_active: payload.is_active })
+            .ilike('email', emailLower);
+          if (orgId) wUpdate = wUpdate.eq('org_id', orgId);
+          await wUpdate;
+        } else if (data.role === 'SECURITY' && emailLower) {
+          let sUpdate = supabase
+            .from('security_staff')
+            .update({ is_active: payload.is_active })
+            .ilike('email', emailLower);
+          if (orgId) sUpdate = sUpdate.eq('org_id', orgId);
+          await sUpdate;
+        }
+      } catch (syncErr) {
+        console.warn('Role table active status sync warning:', syncErr);
+      }
+    }
+
     return data;
   },
 

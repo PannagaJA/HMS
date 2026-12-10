@@ -97,7 +97,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) 
     );
   }
 
-  if (!user) {
+  if (!user || user.is_active === false) {
     return <Navigate to="/login" replace />;
   }
 

@@ -67,6 +67,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         const res = await apiClient.get<User>('/auth/me/');
         if (res.data) {
+          if (res.data.is_active === false) {
+            await logoutUser();
+            setUser(null);
+            setToken(null);
+            return null;
+          }
           setUser(res.data);
           const sessionRes = await supabase.auth.getSession();
           const currentToken = sessionRes.data?.session?.access_token || storedToken || '';
@@ -130,6 +136,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       subscription.unsubscribe();
     };
   }, []);
+
+  // 3. Realtime deactivation listener: immediately revoke session if profile is deactivated
+  useEffect(() => {
+    if (!user?.id) return;
+    let channel: any = null;
+    try {
+      const channelName = `profile_active_guard_${user.id}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      channel = supabase
+        .channel(channelName)
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${user.id}` },
+          async (payload: any) => {
+            if (payload?.new?.is_active === false) {
+              await logoutUser();
+              setUser(null);
+              setToken(null);
+            }
+          }
+        )
+        .subscribe();
+    } catch (err) {
+      console.warn('Realtime profile guard skipped:', err);
+    }
+
+    return () => {
+      if (channel) {
+        supabase.removeChannel(channel);
+      }
+    };
+  }, [user?.id]);
 
   const updateCurrentUser = (updatedUser: Partial<User>) => {
     setUser((prev) => {
